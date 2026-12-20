@@ -36,19 +36,20 @@ public final class RewardService {
      * Schedule reward granting on the main thread and return a list of summary
      * strings that will be filled in once grants are executed.
      */
-    public List<String> grant(Player player, double accuracy, boolean firstToday, int streak) {
+    public List<String> grant(Player player, double accuracy, boolean firstToday, int streak, String bookId) {
         List<String> summary = new ArrayList<>();
         if (!config.enabled()) return summary;
+        List<RewardConfig.Reward> completionRewards = config.completionFor(bookId);
 
         Bukkit.getScheduler().runTask(plugin, () -> {
             List<RewardConfig.Reward> toGrant = new ArrayList<>();
 
             // Completion reward: only on first completion of the day when configured.
             if (!config.dailyFirstOnly() || firstToday) {
-                toGrant.addAll(config.completion());
+                toGrant.addAll(completionRewards);
             }
             // Streak milestone reward: only when the streak exactly hits the milestone.
-            toGrant.addAll(config.milestone(streak));
+            toGrant.addAll(config.milestoneFor(bookId, streak));
 
             double multiplier = config.accuracyMultiplier() ? Math.max(0.0, Math.min(1.0, accuracy)) : 1.0;
 
@@ -111,11 +112,11 @@ public final class RewardService {
         if (!config.enabled()) return summary;
         boolean willGrant = config.dailyFirstOnly() ? firstToday : true;
         if (willGrant) {
-            for (RewardConfig.Reward r : config.completion()) {
+            for (RewardConfig.Reward r : completionRewards) {
                 summary.add(describe(r));
             }
         }
-        for (RewardConfig.Reward r : config.milestone(streak)) {
+        for (RewardConfig.Reward r : config.milestoneFor(bookId, streak)) {
             summary.add("连续 " + streak + " 天：" + describe(r));
         }
         return summary;

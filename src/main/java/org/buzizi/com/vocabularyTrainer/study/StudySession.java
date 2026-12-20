@@ -15,6 +15,7 @@ public final class StudySession {
     private final List<Question> questions;
     private int index;
     private int correct;
+    private Boolean lastAnswerCorrect;
     private long lastActivity;
 
     public StudySession(UUID playerUuid, String bookId, List<Question> questions) {
@@ -23,6 +24,7 @@ public final class StudySession {
         this.questions = List.copyOf(questions);
         this.index = 0;
         this.correct = 0;
+        this.lastAnswerCorrect = null;
         this.lastActivity = System.currentTimeMillis();
     }
 
@@ -32,6 +34,8 @@ public final class StudySession {
     public int index() { return index; }
     public int correct() { return correct; }
     public int total() { return questions.size(); }
+    /** null before the first answer; true/false for the most recent answer. */
+    public Boolean lastAnswerCorrect() { return lastAnswerCorrect; }
     public boolean finished() { return index >= questions.size(); }
     public long lastActivity() { return lastActivity; }
 
@@ -51,6 +55,7 @@ public final class StudySession {
         if (q == null) return false;
         boolean isCorrect = q.isCorrect(optionId);
         if (isCorrect) correct++;
+        lastAnswerCorrect = isCorrect;
         index++;
         touch();
         return isCorrect;

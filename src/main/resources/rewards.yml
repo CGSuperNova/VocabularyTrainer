@@ -42,3 +42,32 @@ streak-milestones:
       amount: 3000
     - type: COMMAND
       command: 'broadcast %player% 连续学习 30 天，太强了！'
+
+# Per-book overrides. The key is the book id (the JSONL file name without extension,
+# e.g. 四级 for 四级.jsonl). A book listed here gets its own rewards instead of the
+# global ones above.
+#
+# - completion.rewards: if present and non-empty, replaces the global completion rewards.
+# - streak-milestones: if present and non-empty, replaces the global milestones for that
+#   book entirely (a milestone not listed here grants nothing for that book).
+#
+# Any book not listed here uses the global configuration above.
+books:
+  # 四级:
+  #   completion:
+  #     rewards:
+  #       - type: MONEY
+  #         amount: 50
+  #       - type: EXP
+  #         amount: 10
+  #   streak-milestones:
+  #     7:
+  #       - type: MONEY
+  #         amount: 300
+  # 考研:
+  #   completion:
+  #     rewards:
+  #       - type: MONEY
+  #         amount: 200
+  #       - type: COMMAND
+  #         command: 'tell %player% 考研词书完成，奖励已发放！'

@@ -96,7 +96,7 @@ public final class UIManager {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 plugin.sessions().remove(uuid);
                 List<String> rewards = plugin.rewards().grant(
-                        player, accuracy, result.firstToday(), result.streak());
+                        player, accuracy, result.firstToday(), result.streak(), bookId);
 
                 boolean doneToday = plugin.checkIn().completedToday(uuid);
                 int streak = plugin.checkIn().currentStreak(uuid);

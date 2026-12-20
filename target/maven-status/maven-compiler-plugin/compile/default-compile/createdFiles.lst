@@ -14,6 +14,7 @@ org\buzizi\com\vocabularyTrainer\reward\RewardConfig.class
 org\buzizi\com\vocabularyTrainer\reward\RewardService$1.class
 org\buzizi\com\vocabularyTrainer\VocabularyTrainer.class
 org\buzizi\com\vocabularyTrainer\util\Messages.class
+org\buzizi\com\vocabularyTrainer\reward\RewardConfig$BookOverrides.class
 org\buzizi\com\vocabularyTrainer\storage\DatabaseManager.class
 org\buzizi\com\vocabularyTrainer\ui\StudyDialog.class
 org\buzizi\com\vocabularyTrainer\checkin\CheckInService$CheckInResult.class

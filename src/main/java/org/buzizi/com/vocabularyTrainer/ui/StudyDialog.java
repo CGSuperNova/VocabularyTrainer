@@ -1,35 +1,53 @@
 package org.buzizi.com.vocabularyTrainer.ui;
 
 import io.papermc.paper.dialog.Dialog;
-import io.papermc.paper.dialog.DialogResponseView;
+import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
-import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.audience.Audience;
 import org.bukkit.entity.Player;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
 import org.buzizi.com.vocabularyTrainer.study.StudySession;
+import org.buzizi.com.vocabularyTrainer.util.Messages;
 import org.buzizi.com.vocabularyTrainer.vocab.Question;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
- * One question per Dialog. The callback validates the session is still active
- * before recording an answer, then the next Dialog is built and shown.
+ * One question per Dialog. The four meanings are rendered as four separate
+ * buttons via DialogType.multiAction, and the body shows live progress,
+ * accuracy and the result of the previous question.
+ *
+ * Each button carries its own callback with the expected question index so a
+ * stale click from a previous Dialog cannot answer the wrong question.
  */
 public final class StudyDialog {
     private StudyDialog() {}
 
-    public static final String INPUT_KEY = "meaning";
-
     public static Dialog build(VocabularyTrainer plugin, StudySession session, Question question) {
-        int index = session.index() + 1;
+        int current = session.index() + 1;
         int total = session.total();
+        int answered = session.index();
+        int correct = session.correctCount();
+        String accuracy = answered == 0 ? "—" : Math.round((float) correct / answered * 100) + "%";
+
+        String last;
+        if (session.lastAnswerCorrect() == null) {
+            last = "<gray>—</gray>";
+        } else if (session.lastAnswerCorrect()) {
+            last = "<green>√ 正确</green>";
+        } else {
+            last = "<red>× 错误</red>";
+        }
 
         List<DialogBody> body = new ArrayList<>();
-        body.add(DialogFactory.line("<gray>第 " + index + " / " + total + " 题 - 《" + session.bookId() + "》</gray>"));
+        body.add(DialogFactory.line("<gray>进度：<white>" + current + " / " + total + "</white> 题</gray>"));
+        body.add(DialogFactory.line("<gray>已答：<white>" + answered + "</white> 题 · 正确：<green>"
+                + correct + "</green> 题 · 正确率：<aqua>" + accuracy + "</aqua></gray>"));
+        body.add(DialogFactory.line("<gray>上一题：" + last + "</gray>"));
         body.add(DialogFactory.line(" "));
         body.add(DialogFactory.line("<gold><bold>" + question.word() + "</bold></gold>"));
         if (!question.phonetic().isEmpty()) {
@@ -43,48 +61,41 @@ public final class StudyDialog {
             }
         }
         body.add(DialogFactory.line(" "));
-        body.add(DialogFactory.line("<aqua>请选择正确的中文释义：</aqua>"));
-
-        List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>();
-        for (int i = 0; i < question.options().size(); i++) {
-            Question.Option option = question.options().get(i);
-            entries.add(DialogFactory.option(option.id(), option.display(), i == 0));
-        }
-        DialogInput input = DialogFactory.singleOption(INPUT_KEY, "正确答案", entries, 380);
+        body.add(DialogFactory.line("<aqua>请选择正确的中文释义（点击下方按钮）：</aqua>"));
 
         UUID uuid = session.playerUuid();
+        int expectedIndex = session.index();
+        List<ActionButton> actions = new ArrayList<>();
+        for (Question.Option option : question.options()) {
+            String label = "<white>" + option.id().toUpperCase(Locale.ROOT) + ". "
+                    + option.display() + "</white>";
+            actions.add(DialogFactory.optionButton(label, "选择该释义", 380,
+                    (view, audience) -> onSubmit(plugin, uuid, session, expectedIndex, option.id(), audience)));
+        }
+
         return DialogFactory.build(
-                org.buzizi.com.vocabularyTrainer.util.Messages.of("<dark_aqua>词汇训练 - 答题</dark_aqua>"),
+                Messages.of("<dark_aqua>词汇训练 - 答题</dark_aqua>"),
                 body,
-                List.of(input),
-                io.papermc.paper.registry.data.dialog.type.DialogType.notice(
-                        DialogFactory.button("<green>提交答案</green>", "提交当前选择并进入下一题",
-                                (view, audience) -> onSubmit(plugin, uuid, session, view, audience))));
+                List.of(),
+                DialogType.multiAction(actions).columns(1).build());
     }
 
     private static void onSubmit(VocabularyTrainer plugin, UUID uuid, StudySession session,
-                                 DialogResponseView view, Audience audience) {
-        // Callback may outlive the session (logout / server restart / stale click).
+                                 int expectedIndex, String optionId, Audience audience) {
         if (!(audience instanceof Player player)) return;
         StudySession active = plugin.sessions().get(uuid);
         if (active == null || active != session || !player.isOnline()) return;
-
-        String selected = view == null ? null : view.getText(INPUT_KEY);
-        if (selected == null || selected.isBlank()) {
-            player.sendMessage(org.buzizi.com.vocabularyTrainer.util.Messages.of(
-                    "<red>[词汇训练] 请先选择一个答案。</red>"));
-            return;
-        }
-
+        // Ignore callbacks belonging to a question that has already been answered.
+        if (session.index() != expectedIndex) return;
         Question question = session.current();
-        boolean correct = session.answer(selected);
+        if (question == null) return;
+
+        boolean correct = session.answer(optionId);
         if (correct) {
-            player.sendMessage(org.buzizi.com.vocabularyTrainer.util.Messages.of(
-                    "<green>[词汇训练] 回答正确！</green>"));
+            player.sendMessage(Messages.of("<green>[词汇训练] 回答正确！</green>"));
         } else {
-            player.sendMessage(org.buzizi.com.vocabularyTrainer.util.Messages.of(
-                    "<red>[词汇训练] 回答错误，正确答案是：<yellow>"
-                            + (question == null ? "" : question.correctMeaning()) + "</yellow></red>"));
+            player.sendMessage(Messages.of("<red>[词汇训练] 回答错误，正确答案是：<yellow>"
+                    + question.correctMeaning() + "</yellow></red>"));
         }
 
         if (session.finished()) {

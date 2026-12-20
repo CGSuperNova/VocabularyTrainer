@@ -85,6 +85,22 @@ public final class DialogFactory {
     }
 
     /**
+     * A wide button used for answer options. Width is clamped to the legal 1..1024 range.
+     */
+    public static ActionButton optionButton(String label, String tooltip, int width,
+                                            DialogActionCallback callback) {
+        return ActionButton.builder(Messages.of(label))
+                .tooltip(Messages.of(tooltip))
+                .width(Math.max(1, Math.min(1024, width)))
+                .action(DialogAction.customClick(callback,
+                        ClickCallback.Options.builder()
+                                .uses(1)
+                                .lifetime(ClickCallback.DEFAULT_LIFETIME)
+                                .build()))
+                .build();
+    }
+
+    /**
      * A button with no action - just closes the dialog.
      */
     public static ActionButton closeButton(String label) {

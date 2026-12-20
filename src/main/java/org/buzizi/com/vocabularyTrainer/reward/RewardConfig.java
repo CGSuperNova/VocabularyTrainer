@@ -12,6 +12,9 @@ import java.util.Map;
 
 /**
  * Parses rewards.yml into typed reward objects.
+ *
+ * A global configuration is always present; individual word books may override
+ * the completion rewards and/or the streak milestones via a "books" section.
  */
 public final class RewardConfig {
     public enum Type { MONEY, COMMAND, EXP, PERMISSION }
@@ -31,11 +34,18 @@ public final class RewardConfig {
         }
     }
 
+    /** Per-book overrides; empty lists/maps mean "fall back to global". */
+    private record BookOverrides(List<Reward> completion, Map<Integer, List<Reward>> milestones) {
+        boolean hasCompletion() { return completion != null && !completion.isEmpty(); }
+        boolean hasMilestones() { return milestones != null && !milestones.isEmpty(); }
+    }
+
     private final boolean enabled;
     private final boolean accuracyMultiplier;
     private final boolean dailyFirstOnly;
     private final List<Reward> completion = new ArrayList<>();
     private final Map<Integer, List<Reward>> milestones = new LinkedHashMap<>();
+    private final Map<String, BookOverrides> books = new LinkedHashMap<>();
 
     private RewardConfig(boolean enabled, boolean accuracyMultiplier, boolean dailyFirstOnly) {
         this.enabled = enabled;
@@ -53,18 +63,33 @@ public final class RewardConfig {
                 cfg.getBoolean("daily-first-only", true));
 
         result.completion.addAll(parseList(cfg.getConfigurationSection("completion.rewards")));
+        result.milestones.putAll(parseMilestones(cfg.getConfigurationSection("streak-milestones")));
 
-        ConfigurationSection section = cfg.getConfigurationSection("streak-milestones");
-        if (section != null) {
-            for (String key : section.getKeys(false)) {
-                try {
-                    int streak = Integer.parseInt(key);
-                    List<Reward> rewards = parseList(section.getConfigurationSection(key));
-                    if (!rewards.isEmpty()) result.milestones.put(streak, rewards);
-                } catch (NumberFormatException ignored) {}
+        ConfigurationSection booksSection = cfg.getConfigurationSection("books");
+        if (booksSection != null) {
+            for (String bookId : booksSection.getKeys(false)) {
+                ConfigurationSection book = booksSection.getConfigurationSection(bookId);
+                if (book == null) continue;
+                List<Reward> bookCompletion = parseList(book.getConfigurationSection("completion.rewards"));
+                Map<Integer, List<Reward>> bookMilestones =
+                        parseMilestones(book.getConfigurationSection("streak-milestones"));
+                result.books.put(bookId, new BookOverrides(bookCompletion, bookMilestones));
             }
         }
         return result;
+    }
+
+    private static Map<Integer, List<Reward>> parseMilestones(ConfigurationSection section) {
+        Map<Integer, List<Reward>> out = new LinkedHashMap<>();
+        if (section == null) return out;
+        for (String key : section.getKeys(false)) {
+            try {
+                int streak = Integer.parseInt(key);
+                List<Reward> rewards = parseList(section.getConfigurationSection(key));
+                if (!rewards.isEmpty()) out.put(streak, rewards);
+            } catch (NumberFormatException ignored) {}
+        }
+        return out;
     }
 
     private static List<Reward> parseList(ConfigurationSection section) {
@@ -98,8 +123,28 @@ public final class RewardConfig {
     public boolean enabled() { return enabled; }
     public boolean accuracyMultiplier() { return accuracyMultiplier; }
     public boolean dailyFirstOnly() { return dailyFirstOnly; }
-    public List<Reward> completion() { return completion; }
-    public Map<Integer, List<Reward>> milestones() { return milestones; }
 
-    public List<Reward> milestone(int streak) { return milestones.getOrDefault(streak, List.of()); }
+    /**
+     * Completion rewards for a book. Falls back to the global list when the
+     * book has no non-empty override.
+     */
+    public List<Reward> completionFor(String bookId) {
+        BookOverrides override = books.get(bookId);
+        return override != null && override.hasCompletion() ? override.completion() : completion;
+    }
+
+    /**
+     * Milestone rewards for a book. If the book defines any milestones, that
+     * set is used exclusively; otherwise the global milestones apply.
+     */
+    public List<Reward> milestoneFor(String bookId, int streak) {
+        BookOverrides override = books.get(bookId);
+        if (override != null && override.hasMilestones()) {
+            return override.milestones().getOrDefault(streak, List.of());
+        }
+        return milestones.getOrDefault(streak, List.of());
+    }
+
+    /** Book ids that define reward overrides. */
+    public List<String> configuredBooks() { return new ArrayList<>(books.keySet()); }
 }
