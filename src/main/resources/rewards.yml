@@ -1,0 +1,44 @@
+# Reward configuration
+# Reward types: MONEY (Vault), COMMAND, EXP, PERMISSION
+# ITEM was removed on purpose - use COMMAND with a give command instead.
+
+enabled: true
+
+# MONEY rewards are skipped with a warning when Vault or an economy backend is missing.
+completion:
+  # Base reward for finishing one study session.
+  # accuracy-multiplier: multiply MONEY/EXP by accuracy ratio (1.0 = full).
+  accuracy-multiplier: true
+  rewards:
+    - type: MONEY
+      amount: 100
+    - type: COMMAND
+      command: 'tell %player% 你完成了今日词汇学习！'
+    - type: EXP
+      amount: 20
+
+# First completion of the day only. Repeat sessions give no duplicate rewards.
+daily-first-only: true
+
+# Streak milestones (triggered when streak reaches exactly this value).
+streak-milestones:
+  3:
+    - type: MONEY
+      amount: 200
+    - type: COMMAND
+      command: 'broadcast %player% 已连续学习 3 天！'
+  7:
+    - type: MONEY
+      amount: 500
+    - type: PERMISSION
+      permission: vocab.reward.daily
+  14:
+    - type: MONEY
+      amount: 1200
+    - type: EXP
+      amount: 100
+  30:
+    - type: MONEY
+      amount: 3000
+    - type: COMMAND
+      command: 'broadcast %player% 连续学习 30 天，太强了！'
