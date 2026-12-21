@@ -1,18 +1,20 @@
 # VocabularyTrainer
 
-> 一个基于 Paper 原生 Dialog API 的 Minecraft 内嵌词汇训练插件：打开即学、学完即奖、坚持有累积。
+[![GitHub release](https://img.shields.io/github/v/release/CGSuperNova/VocabularyTrainer)](https://github.com/CGSuperNova/VocabularyTrainer/releases)
+[![License](https://img.shields.io/github/license/CGSuperNova/VocabularyTrainer)](LICENSE)
+[![Paper API](https://img.shields.io/badge/Paper-1.21.11+-blue)](https://papermc.io/)
 
-<!-- 占位符说明：本文件中形如 <...> 的内容为待确认信息，请按实际情况替换。 -->
+> 一个基于 Paper 原生 Dialog API 的 Minecraft 内嵌词汇训练插件：打开即学、学完即奖、坚持有累积。
 
 | 项目 | 说明 |
 | --- | --- |
-| 插件版本 | `1.0.0`（`plugin.yml` 为准） |
+| 插件版本 | `1.0.0` |
 | 目标平台 | Paper `1.21.11`（`api-version: 1.21.11`，`load: POSTWORLD`） |
 | Java | 21 |
 | 主类 | `org.buzizi.com.vocabularyTrainer.VocabularyTrainer` |
 | 构建 | Maven（`mvn clean package`） |
-| 仓库 | `<repository-url>`（当前 git 仓库无提交与远端） |
-| 许可证 | `<license>`（当前项目未包含 LICENSE 文件） |
+| 仓库 | https://github.com/CGSuperNova/VocabularyTrainer.git |
+| 许可证 | [MIT](LICENSE) |
 
 ---
 
@@ -70,7 +72,7 @@
 4. 需要金币奖励时，安装 Vault 及任一经济后端；否则金币奖励会跳过，其余奖励正常工作。
 5. 重启服务器，或使用 `vocab.admin` 权限执行 `/vocab admin reload` 重载配置与词库。
 
-> 词库来源项目名称：`KyleBing/english-vocabulary`（仓库地址：`<vocabulary-repository-url>`）。请自行确认并遵守其许可条款。
+> 词库来源项目名称：`KyleBing/english-vocabulary`（仓库地址：`https://github.com/KyleBing/english-vocabulary`）。请自行确认并遵守其许可条款。
 
 ## 配置
 
@@ -189,7 +191,7 @@ A：不能。VaultAPI 为 `provided`，打包会导致类加载冲突。
 mvn clean package
 ```
 
-产物为 `target/VocabularyTrainer.jar`（已 shade 所需依赖，Gson 与 HikariCP 已重定位）。仓库地址为 `<repository-url>`。
+产物为 `target/VocabularyTrainer-1.0.0.jar`（已 shade 所需依赖，Gson 与 HikariCP 已重定位）。源码仓库：https://github.com/CGSuperNova/VocabularyTrainer.git
 
 代码结构：
 
@@ -210,10 +212,10 @@ org.buzizi.com.vocabularyTrainer
 
 欢迎通过 Issue 或 Pull Request 反馈问题与改进建议。提交前请确保 `mvn clean package` 通过。
 
-- 仓库地址：`<repository-url>`
-- 问题反馈：`<issue-tracker-url>`
-- 贡献指南：`<contributing-guide-url>`
+- 仓库地址：https://github.com/CGSuperNova/VocabularyTrainer
+- 问题反馈：https://github.com/CGSuperNova/VocabularyTrainer/issues
+- 提交 Pull Request：https://github.com/CGSuperNova/VocabularyTrainer/pulls
 
 ## 许可证
 
-`<license>`（当前项目尚未包含 LICENSE 文件，请补充后替换此处。）
+本项目采用 [MIT License](LICENSE)。
