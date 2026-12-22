@@ -1,22 +1,19 @@
 # VocabularyTrainer
 
+<p align="center"><img src="assets/icon.png" width="96" alt="VocabularyTrainer icon" /></p>
+
 [![GitHub release](https://img.shields.io/github/v/release/CGSuperNova/VocabularyTrainer)](https://github.com/CGSuperNova/VocabularyTrainer/releases)
 [![License](https://img.shields.io/github/license/CGSuperNova/VocabularyTrainer)](LICENSE)
 [![Paper API](https://img.shields.io/badge/Paper-1.21.11+-blue)](https://papermc.io/)
 
 > 一个基于 Paper 原生 Dialog API 的 Minecraft 内嵌词汇训练插件：打开即学、学完即奖、坚持有累积。
+> A Minecraft in-game vocabulary trainer built on Paper's native Dialog API: learn on open, earn on finish, build a streak.
 
-| 项目 | 说明 |
-| --- | --- |
-| 插件版本 | `1.0.0` |
-| 目标平台 | Paper `1.21.11`（`api-version: 1.21.11`，`load: POSTWORLD`） |
-| Java | 21 |
-| 主类 | `org.buzizi.com.vocabularyTrainer.VocabularyTrainer` |
-| 构建 | Maven（`mvn clean package`） |
-| 仓库 | https://github.com/CGSuperNova/VocabularyTrainer.git |
-| 许可证 | [MIT](LICENSE) |
+**语言 / Language:** [中文](#中文文档) | [English](#english-documentation)
 
 ---
+
+# 中文文档
 
 ## 目录
 
@@ -30,8 +27,6 @@
 - [构建与开发](#构建与开发)
 - [贡献](#贡献)
 - [许可证](#许可证)
-
----
 
 ## 插件定位
 
@@ -219,3 +214,207 @@ org.buzizi.com.vocabularyTrainer
 ## 许可证
 
 本项目采用 [MIT License](LICENSE)。
+
+---
+
+# English Documentation
+
+## Table of Contents
+
+- [Positioning](#positioning)
+- [Key Features](#key-features)
+- [Compatibility & Dependencies](#compatibility--dependencies)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Basic Usage](#basic-usage)
+- [FAQ](#faq)
+- [Build & Development](#build--development)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Positioning
+
+A lightweight, highly visual in-game entry point for learning English vocabulary: players see an English word in a native Dialog and pick its Chinese meaning. Finishing a session records the daily check-in and streak, then grants rewards through Vault economy and other channels. The core metric is "did you complete one session today", and milestone rewards for consecutive check-ins drive long-term retention.
+
+Every screen is built with Paper's native Dialog API — no inventory GUI, resource pack, or protocol library. Memorization is text-based (English word → Chinese meaning), with phonetics and example sentences as supporting information; no picture association is used.
+
+## Key Features
+
+- **Dialog-driven screens**: the main menu, word book list, quiz, results, and stats are all native Dialogs — no Inventory GUI.
+- **Four-choice quiz**: each question shows four Chinese meanings as four separate buttons; click one to answer. The Dialog shows live progress (current/total), answered count, accuracy, and whether the previous answer was correct. Distractors are drawn at random from candidates with the same part of speech and similar meaning length, avoiding the "longest/shortest is correct" visual leak.
+- **Check-in & streak**: completing a session counts as a check-in; day rollover is resolved dynamically when opening the menu, starting a session, or finishing a session — no midnight scheduler. Missed days can break the streak, with configurable grace days.
+- **Rewards**: four types — `MONEY` (Vault), `COMMAND`, `EXP`, `PERMISSION`. Completion rewards may scale with accuracy and are granted only on the first completion of the day; milestone rewards trigger when the streak reaches exactly 3 / 7 / 14 / 30. Rewards can be configured separately per word book.
+- **Word book loading**: streaming JSONL line parsing, compatible with both the `full` and `simple` schemas of KyleBing/english-vocabulary; loading runs on an async thread.
+- **Persistence**: HikariCP connection pool with SQLite (default) / MySQL / MariaDB (optional); the `vt_player` table stores check-ins, streaks, and answer statistics.
+- **Robustness**: reward granting is scheduled back on the main thread; when Vault is missing, money rewards are skipped with a warning; answer callbacks verify the session is still active and validate the question index, so a stale click from a closed screen cannot answer the wrong question.
+
+## Compatibility & Dependencies
+
+| Dependency | Version | Required | Notes |
+| --- | --- | --- | --- |
+| Paper | 1.21.11 | Yes | Uses the Dialog API; `api-version` is locked to `1.21.11` |
+| Java | 21 | Yes | Matches the Paper 1.21.11 requirement |
+| Vault | 1.7.1 API | Optional (soft dependency) | `softdepend: [Vault]`; needed only for `MONEY` rewards, and requires an economy backend (e.g. EssentialsX, CMI) |
+| Word book files | JSONL | Yes | Prepare them yourself; see [Installation](#installation) |
+
+> VaultAPI uses `provided` scope at build time and is **not** shaded into the JAR, avoiding classloader conflicts with the server's Vault.
+>
+> Clients must run a Minecraft version that supports Dialogs (matching Paper 1.21.11).
+
+## Installation
+
+1. Build or obtain `VocabularyTrainer.jar` (see [Build & Development](#build--development)) and place it in the server's `plugins/` directory.
+2. On first start, the plugin generates `config.yml` and `rewards.yml` under `plugins/VocabularyTrainer/`.
+3. Prepare word books: copy JSONL files from KyleBing/english-vocabulary (e.g. `full_line_jsonl/full/正序/*.jsonl`) into the directory set by `books.directory` in `config.yml` — by default `vocabulary-books/` relative to the server root.
+   - The file name is used as the book id; e.g. `四级.jsonl` has id `四级`.
+   - JSONL files using the `simple` schema are also supported.
+4. For money rewards, install Vault and any economy backend; otherwise money rewards are skipped while other rewards work normally.
+5. Restart the server, or run `/vocab admin reload` with the `vocab.admin` permission to reload config and word books.
+
+> Source project for word books: `KyleBing/english-vocabulary` (repository: `https://github.com/KyleBing/english-vocabulary`). Check and comply with its license terms yourself.
+
+## Configuration
+
+### `config.yml`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `language` | `zh_CN` | Language marker (reserved; the current version does not switch text based on it) |
+| `books.directory` | `vocabulary-books` | Word book directory; relative paths resolve against the server root, absolute paths are used as-is |
+| `books.files` | `[jsonl]` | File extension suffixes to load |
+| `books.default` | `四级` | Default book id when no book is specified |
+| `books.questions-per-session` | `10` | Questions per session; values below 1 are treated as 1 |
+| `checkin.break-on-missed-day` | `true` | Whether a missed day breaks the streak |
+| `checkin.grace-days` | `0` | Grace days before a missed day breaks the streak; `0` is strict |
+| `database.type` | `sqlite` | One of `sqlite` / `mysql` / `mariadb` |
+| `database.sqlite-file` | `vocabulary.db` | SQLite database file name, inside the plugin data folder |
+| `database.table-prefix` | `vt_` | Table name prefix; default table is `vt_player` |
+| `database.mysql.*` | see file | MySQL/MariaDB connection parameters |
+| `database.pool-size` | `8` | HikariCP maximum pool size; fixed to 1 in SQLite mode |
+| `messages.*` | see file | Messages in MiniMessage format |
+
+> **About `messages.*`**: the keys actually used in the current version are `player-only`, `no-permission`, `no-books`, `book-not-found`, and `study-start`. `prefix`, `already-checked-in`, `correct`, `wrong`, and `no-active-session` are defined in the file but not yet called by the code; changing them has no effect on in-game text for now.
+
+### `rewards.yml`
+
+| Key | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` | Whether rewards are enabled |
+| `completion.accuracy-multiplier` | `true` | Scale `MONEY`/`EXP` rewards by accuracy (0–1) |
+| `completion.rewards` | see file | Completion reward list |
+| `daily-first-only` | `true` | Grant completion rewards only on the first completion of the day; repeat sessions give nothing |
+| `streak-milestones` | `3/7/14/30` | Milestone rewards granted when the streak reaches exactly that value |
+| `books.<book-id>.completion.rewards` | none (see file for examples) | Per-book completion rewards; when present and non-empty, replace the global completion rewards |
+| `books.<book-id>.streak-milestones` | none (see file for examples) | Per-book milestone rewards; when present and non-empty, that book uses only these milestones |
+
+Reward entry format:
+
+```yaml
+- type: MONEY        # MONEY | COMMAND | EXP | PERMISSION
+  amount: 100        # used by MONEY / EXP
+  command: 'give %player% diamond 1'   # used by COMMAND; supports %player% / %uuid%
+  permission: vocab.reward.daily       # used by PERMISSION
+```
+
+> `COMMAND` rewards are run by the console; for item rewards use a `give` command. The `ITEM` type is **not** supported.
+> `PERMISSION` rewards are granted through a temporary permission attachment and are lost on server restart or plugin unload.
+
+Per-book rewards (the key is the book id, i.e. the JSONL file name without its extension, e.g. `四级.jsonl` → `四级`):
+
+```yaml
+books:
+  四级:
+    completion:
+      rewards:
+        - type: MONEY
+          amount: 50
+  考研:
+    completion:
+      rewards:
+        - type: MONEY
+          amount: 200
+    streak-milestones:
+      7:
+        - type: MONEY
+          amount: 300
+```
+
+Books not listed under `books` use the global rewards. A non-empty book-level `completion.rewards` replaces the global completion rewards; a non-empty book-level `streak-milestones` means that book uses only its own milestones (unlisted streaks grant nothing).
+
+## Basic Usage
+
+### Commands & Permissions
+
+| Command | Permission | Description |
+| --- | --- | --- |
+| `/vocab` (aliases `/vt`, `/vocabulary`) | `vocab.use` (default allow) | Open the main menu Dialog |
+| `/vocab learn [book]` | `vocab.use` | Start learning directly; without `book`, use the selected book or `books.default` |
+| `/vocab status` | `vocab.status` (default allow) | Open the stats Dialog |
+| `/vocab admin book list` | `vocab.admin` (default OP) | List loaded books and entry counts in chat |
+| `/vocab admin reload` | `vocab.admin` | Reload config, reward config, and word books |
+
+Commands support Tab completion (subcommands and book ids). Running `/vocab` from the console returns a "player only" message.
+
+### Learning Flow
+
+1. Run `/vocab` to open the main menu, showing today's check-in status, current streak, and current book.
+2. (Optional) Click "Select Book" to switch books; click "View Stats" for cumulative data.
+3. Click "Start Learning" (or run `/vocab learn [book]`) to begin the quiz.
+4. Each question shows the English word, phonetics (if available), and an example sentence (if available), with four Chinese meanings as four separate buttons; click one to answer.
+5. The top of the quiz Dialog shows live progress (current/total), answered count, accuracy, and the result of the previous question; feedback is shown immediately. After the final question, the results Dialog shows accuracy, check-in status, streak, and a reward summary.
+6. Once checked in for the day, the main menu button becomes "Already completed today (streak X)"; clicking it only shows a notice and does not start a session.
+
+## FAQ
+
+**Q: No books available after startup / "word books are empty"?**
+A: Make sure JSONL files are in the directory set by `books.directory` (by default `vocabulary-books/` under the server root), use the `.jsonl` extension, and are non-empty. Startup logs print the load result for each book.
+
+**Q: Money rewards were not granted?**
+A: Check that Vault and an economy backend are installed; `MONEY` rewards need both. When either is missing, the log warns and chat reports that money rewards were skipped.
+
+**Q: Why does nothing happen after I answer?**
+A: Answer callbacks verify the session is still valid. If the player left, rejoined, or the session was replaced, stale callbacks are ignored. Run `/vocab learn` again to start a new session.
+
+**Q: Why did my streak reset to zero?**
+A: By default `break-on-missed-day: true` and `grace-days: 0`, so one missed day breaks the streak. Adjust the `checkin` config if you want grace days.
+
+**Q: My custom messages are not taking effect?**
+A: See [About `messages.*`](#configuration) — some message keys are not yet called by the code.
+
+**Q: Can I shade VaultAPI to avoid installing it on the server?**
+A: No. VaultAPI is `provided`; shading it causes classloader conflicts.
+
+## Build & Development
+
+```bash
+mvn clean package
+```
+
+The artifact is `target/VocabularyTrainer-1.0.0.jar` (required dependencies are shaded; Gson and HikariCP are relocated). Source repository: https://github.com/CGSuperNova/VocabularyTrainer.git
+
+Code structure:
+
+```
+org.buzizi.com.vocabularyTrainer
+├── vocab/     word book model, JSONL parsing, question generation
+├── study/     sessions and session management
+├── checkin/   check-in and streak state machine
+├── reward/    reward config, Vault wrapper, granting
+├── ui/        Dialog construction and flow orchestration
+├── storage/   database and player data repository
+├── command/   commands and Tab completion
+├── listener/  player join listener
+└── util/      message helpers
+```
+
+## Contributing
+
+Bug reports and improvement suggestions are welcome via Issues or Pull Requests. Make sure `mvn clean package` passes before submitting.
+
+- Repository: https://github.com/CGSuperNova/VocabularyTrainer
+- Issues: https://github.com/CGSuperNova/VocabularyTrainer/issues
+- Pull requests: https://github.com/CGSuperNova/VocabularyTrainer/pulls
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

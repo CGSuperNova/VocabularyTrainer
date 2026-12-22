@@ -1,12 +1,16 @@
-# Reward configuration
-# Reward types: MONEY (Vault), COMMAND, EXP, PERMISSION
+# 奖励配置 / Reward configuration
+# 奖励类型 / Reward types: MONEY (Vault), COMMAND, EXP, PERMISSION
+# ITEM 已刻意移除，物品奖励请改用带 give 命令的 COMMAND。
 # ITEM was removed on purpose - use COMMAND with a give command instead.
 
 enabled: true
 
+# Vault 或经济后端缺失时，MONEY 奖励会被跳过并给出警告。
 # MONEY rewards are skipped with a warning when Vault or an economy backend is missing.
 completion:
+  # 完成一次学习会话的基础奖励。
   # Base reward for finishing one study session.
+  # accuracy-multiplier：按正确率比例缩放 MONEY/EXP（1.0 为全额）。
   # accuracy-multiplier: multiply MONEY/EXP by accuracy ratio (1.0 = full).
   accuracy-multiplier: true
   rewards:
@@ -17,9 +21,11 @@ completion:
     - type: EXP
       amount: 20
 
+# 每日仅首次完成发放，重复会话不重复发放。
 # First completion of the day only. Repeat sessions give no duplicate rewards.
 daily-first-only: true
 
+# 连续天数阶梯奖励（连续天数恰好达到该值时触发）。
 # Streak milestones (triggered when streak reaches exactly this value).
 streak-milestones:
   3:
@@ -43,14 +49,18 @@ streak-milestones:
     - type: COMMAND
       command: 'broadcast %player% 连续学习 30 天，太强了！'
 
+# 按词书覆盖：键为词书 id（去掉扩展名的 JSONL 文件名，例如 四级.jsonl 对应 四级）。
 # Per-book overrides. The key is the book id (the JSONL file name without extension,
 # e.g. 四级 for 四级.jsonl). A book listed here gets its own rewards instead of the
 # global ones above.
 #
+# - completion.rewards：填写且非空时，替代全局完成奖励。
 # - completion.rewards: if present and non-empty, replaces the global completion rewards.
+# - streak-milestones：填写且非空时，该书完全使用此处的阶梯配置（未列出的天数不发放）。
 # - streak-milestones: if present and non-empty, replaces the global milestones for that
 #   book entirely (a milestone not listed here grants nothing for that book).
 #
+# 未在此列出的词书使用上述全局配置。
 # Any book not listed here uses the global configuration above.
 books:
   # 四级:

@@ -1,31 +1,40 @@
-# VocabularyTrainer configuration
+# VocabularyTrainer 配置 / VocabularyTrainer configuration
 # ------------------------------------------------------------------
-# General
+# 常规 / General
+# 语言标识（预留，当前版本未据此切换文案）
+# Language marker (reserved; the current version does not switch text based on it)
 language: zh_CN
 
-# Where JSONL word books are loaded from.
-# Relative paths are resolved against the server root directory.
+# JSONL 词库的加载位置。相对路径基于服务器根目录解析。
+# Where JSONL word books are loaded from. Relative paths resolve against the server root directory.
+# 将 KyleBing/english-vocabulary 的 JSONL 文件放在此处（full_line_jsonl/full/正序/*.jsonl）。
 # Put the KyleBing/english-vocabulary JSONL files here (full_line_jsonl/full/正序/*.jsonl).
 books:
   directory: vocabulary-books
-  # Only files with these extensions are loaded.
+  # 仅加载这些扩展名的文件。/ Only files with these extensions are loaded.
   files: [jsonl]
+  # /vocab learn 未指定词书时使用的默认词书 id。
   # Default book id used by /vocab learn without a book argument.
   default: 四级
-  # Number of questions per study session.
+  # 每会话的题数（小于 1 时按 1 处理）。
+  # Number of questions per study session (values below 1 are treated as 1).
   questions-per-session: 10
 
-# Check-in / streak rules
+# 打卡 / 连续天数规则 / Check-in / streak rules
 checkin:
+  # 漏签是否中断连续天数（true 中断，false 保留）。
   # A missed day breaks the streak (true) or keeps it (false).
   break-on-missed-day: true
+  # 连续天数中断前允许的漏签天数（0 为严格模式）。
   # Allow one or more missed days before the streak is broken (0 = strict).
   grace-days: 0
 
-# Storage
+# 存储 / Storage
 database:
-  type: sqlite            # sqlite | mysql | mariadb
+  type: sqlite            # 数据库类型 / database type: sqlite | mysql | mariadb
+  # SQLite 数据库文件名 / SQLite database file name
   sqlite-file: vocabulary.db
+  # 表名前缀 / Table name prefix
   table-prefix: vt_
   mysql:
     host: localhost
@@ -34,10 +43,10 @@ database:
     username: root
     password: ''
     use-ssl: false
-  # Connection pool size (HikariCP).
+  # 连接池大小（HikariCP）/ Connection pool size (HikariCP)
   pool-size: 8
 
-# Messages (MiniMessage format)
+# 消息（MiniMessage 格式）/ Messages (MiniMessage format)
 messages:
   prefix: '<dark_aqua>[词汇训练]</dark_aqua> '
   no-permission: '<red>你没有权限执行该操作。</red>'
