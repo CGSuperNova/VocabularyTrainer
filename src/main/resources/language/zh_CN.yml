@@ -1,0 +1,135 @@
+# VocabularyTrainer 简体中文语言文件 / Simplified Chinese (zh_CN)
+# 使用 MiniMessage 格式；占位符形如 {book}、{count}，请勿改动占位符名称。
+# Uses MiniMessage format; placeholders look like {book}, {count} - do not rename them.
+
+prefix: '<dark_aqua>[词汇训练]</dark_aqua> '
+
+# 通用按钮与提示 / Common buttons and prompts
+common:
+  close: '<gray>关闭</gray>'
+  back: '<gray>返回</gray>'
+  done: '<green>完成</green>'
+  notice-title: '<dark_aqua>提示</dark_aqua>'
+  none: '无'
+
+# 命令消息 / Command messages
+command:
+  player-only: '<red>该命令只能由玩家执行。</red>'
+  no-permission: '<red>你没有权限执行该操作。</red>'
+  usage: '<gray>用法：/vocab, /vocab learn [book], /vocab status, /vocab admin ...</gray>'
+  admin-usage: '<gray>用法：/vocab admin book list | /vocab admin reload | /vocab admin language <zh_CN|en_US></gray>'
+  admin-unknown: '<gray>未知的子命令。</gray>'
+  no-books: '<red>词库为空，请先把 JSONL 词书放入词库目录。</red>'
+  book-not-found: '<red>找不到词书：{book}</red>'
+  book-list-header: '<aqua>可用词书：</aqua>'
+  book-list-entry: '<white>- {book} <gray>({count} 词条)</gray></white>'
+  study-start: '<green>开始学习《{book}》，共 {count} 题。</green>'
+  reload-success: '<green>[词汇训练] 配置已重载。</green>'
+  book-selected: '<green>[词汇训练] 已选择词书：<yellow>{book}</yellow></green>'
+  language-usage: '<gray>用法：/vocab admin language <zh_CN|en_US></gray>'
+  language-invalid: '<red>不支持的语言：{lang}。可用语言：zh_CN、en_US</red>'
+  language-set: '<green>[词汇训练] 语言已切换为：{lang}</green>'
+  no-new-words: '<yellow>[词汇训练] 今日该词书已无新单词，明天再来或换一本词书吧！</yellow>'
+
+# 主菜单 / Main menu
+menu:
+  title: '<dark_aqua>词汇训练 - 主菜单</dark_aqua>'
+  heading: '<bold><dark_aqua>词汇训练 VocabularyTrainer</dark_aqua></bold>'
+  checked-in: '<green>今日已打卡 - 连续 <gold>{streak}</gold> 天</green>'
+  not-checked-in: '<yellow>今日尚未打卡 - 完成一次学习即可打卡</yellow>'
+  current-streak: '<gray>当前连续：<gold>{streak}</gold> 天</gray>'
+  current-book: '<gray>当前词书：<white>{book}</white></gray>'
+  learn-button: '<green>开始学习</green>'
+  learn-done-button: '<gray>今日已完成（连续 {streak} 天）</gray>'
+  learn-tooltip: '完成一组题目并获得奖励'
+  already-checked-in: '<yellow>今日已完成打卡，明天再来吧！</yellow>'
+  select-book-button: '<aqua>选择词书</aqua>'
+  select-book-tooltip: '切换要学习的词书'
+  stats-button: '<light_purple>查看统计</light_purple>'
+  stats-tooltip: '查看打卡与正确率'
+
+# 答题界面 / Study dialog
+study:
+  title: '<dark_aqua>词汇训练 - 答题</dark_aqua>'
+  progress: '<gray>进度：<white>{current} / {total}</white> 题</gray>'
+  stats-line: '<gray>已答：<white>{answered}</white> 题 · 正确：<green>{correct}</green> 题 · 正确率：<aqua>{accuracy}</aqua></gray>'
+  last-question: '<gray>上一题：{result}</gray>'
+  last-none: '<gray>—</gray>'
+  last-correct: '<green>√ 正确</green>'
+  last-wrong: '<red>× 错误</red>'
+  prompt: '<aqua>请选择正确的中文释义（点击下方按钮）：</aqua>'
+  option-label: '<white>{id}. {display}</white>'
+  option-tooltip: '选择该释义'
+  filler-meaning: '【释义 {n}】'
+  answer-correct: '<green>[词汇训练] 回答正确！</green>'
+  answer-wrong: '<red>[词汇训练] 回答错误，正确答案是：<yellow>{answer}</yellow></red>'
+
+# 结果界面 / Result dialog
+result:
+  title: '<dark_aqua>词汇训练 - 结果</dark_aqua>'
+  heading: '<bold><gold>学习完成！</gold></bold>'
+  accuracy: '<gray>本次正确率：<white>{accuracy}%</white> （{correct}/{total}）</gray>'
+  checked-in: '<gray>今日打卡：<{color}>{text}</gray>'
+  checked-in-yes: '已完成'
+  checked-in-no: '未完成'
+  streak: '<gray>当前连续：<gold>{streak}</gold> 天</gray>'
+  rewards-header: '<aqua>本次奖励：</aqua>'
+  reward-entry: '<white>- {reward}</white>'
+  footer: '<gray>输入 /vocab status 查看完整统计</gray>'
+
+# 词书列表 / Book list dialog
+book-list:
+  title: '<dark_aqua>词汇训练 - 词书列表</dark_aqua>'
+  header: '<aqua>选择要学习的词书：</aqua>'
+  count: '<gray>共 {count} 本可用</gray>'
+  selected-label: '<green>{book} ✓</green>'
+  entry-tooltip: '{count} 个词条'
+
+# 统计界面 / Stats dialog
+stats:
+  title: '<dark_aqua>词汇训练 - 统计</dark_aqua>'
+  heading: '<bold><dark_aqua>学习统计</dark_aqua></bold>'
+  player: '<gray>玩家：<white>{name}</white></gray>'
+  streak: '<gray>当前连续：<gold>{streak}</gold> 天</gray>'
+  total-checkins: '<gray>累计打卡：<white>{count}</white> 天</gray>'
+  total-sessions: '<gray>完成会话：<white>{count}</white> 次</gray>'
+  last-checkin: '<gray>最近打卡：<white>{date}</white></gray>'
+  accuracy: '<gray>累计正确率：<white>{accuracy}%</white> （{correct}/{total}）</gray>'
+  book: '<gray>常用词书：<white>{book}</white></gray>'
+
+# 奖励消息 / Reward messages
+reward:
+  economy-unavailable: '<yellow>[词汇训练] 经济系统不可用，金币奖励已跳过。</yellow>'
+  failed: '<yellow>[词汇训练] 奖励发放失败，请联系管理员。</yellow>'
+  money-gained: '<green>[词汇训练] 获得金币：{amount}</green>'
+  exp-gained: '<green>[词汇训练] 获得经验：{amount}</green>'
+  money: '金币 {amount}'
+  exp: '经验 {amount}'
+  command: '命令奖励'
+  permission: '权限 {permission}'
+  milestone: '连续 {streak} 天：{reward}'
+
+# 更新检测 / Update checker
+update:
+  available: '<yellow>[词汇训练] 发现新版本 {version}（当前 {current}），请前往 {url} 更新！</yellow>'
+  console-available: '发现 VocabularyTrainer 新版本 {version}（当前 {current}）：{url}'
+  check-failed: '更新检测失败：{reason}'
+
+# 语言地区检测 / Language region detection
+language:
+  suggest: '<yellow>[词汇训练] 检测到服务器所在地区可能更适合「{lang}」语言，如需切换请使用 /vocab admin language {code}（或在 config.yml 中设置 language）。</yellow>'
+  console-suggest: '检测到服务器所在地区可能更适合「{lang}」语言，可在 config.yml 将 language 设为 {code} 后执行 /vocab admin reload 切换。'
+
+# 日志 / Startup & runtime logs
+log:
+  books-loaded: 'Loaded {count} word books.'
+  book-dir-missing: '[VocabTrainer] Word book directory not found: {path}'
+  book-scan-failed: '[VocabTrainer] Failed to scan word book directory: {reason}'
+  book-loaded: '[VocabTrainer] Loaded book ''{book}'' ({count} entries)'
+  book-load-failed: '[VocabTrainer] Failed to load {file}: {reason}'
+  db-failed: 'Failed to initialise database - disabling plugin: {reason}'
+  vault-unavailable: 'Vault economy not available - MONEY rewards will be skipped.'
+  economy-unavailable: 'Vault economy unavailable - skipped MONEY reward for {player}'
+  money-failed: 'MONEY reward failed for {player}: {reason}'
+  permission-granted: 'Granted permission {permission} to {player}'
+  permission-failed: 'Failed to grant permission {permission}: {reason}'

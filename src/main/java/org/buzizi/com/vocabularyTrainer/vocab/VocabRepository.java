@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import org.buzizi.com.vocabularyTrainer.util.Messages;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -17,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 /**
@@ -29,12 +28,12 @@ import java.util.stream.Stream;
 public final class VocabRepository {
     private final Map<String, VocabBook> books = new LinkedHashMap<>();
 
-    public void loadFromDirectory(Path dir, Set<String> extensions, Consumer<String> log) {
+    public void loadFromDirectory(Path dir, Set<String> extensions, BiConsumer<String, Map<String, String>> log) {
         synchronized (books) {
             books.clear();
         }
         if (!Files.isDirectory(dir)) {
-            log.accept("&e[VocabTrainer] Word book directory not found: " + dir.toAbsolutePath());
+            log.accept("log.book-dir-missing", Map.of("path", dir.toAbsolutePath().toString()));
             return;
         }
         List<Path> files;
@@ -47,7 +46,7 @@ public final class VocabRepository {
                     .sorted()
                     .toList();
         } catch (IOException e) {
-            log.accept("&c[VocabTrainer] Failed to scan word book directory: " + e.getMessage());
+            log.accept("log.book-scan-failed", Map.of("reason", String.valueOf(e.getMessage())));
             return;
         }
 
@@ -58,10 +57,12 @@ public final class VocabRepository {
                     synchronized (books) {
                         books.put(book.id(), book);
                     }
-                    log.accept("&a[VocabTrainer] Loaded book '&f" + book.displayName() + "&a' (" + book.size() + " entries)");
+                    log.accept("log.book-loaded", Map.of("book", book.displayName(),
+                            "count", String.valueOf(book.size())));
                 }
             } catch (Exception e) {
-                log.accept("&c[VocabTrainer] Failed to load " + file.getFileName() + ": " + e.getMessage());
+                log.accept("log.book-load-failed", Map.of("file", String.valueOf(file.getFileName()),
+                        "reason", String.valueOf(e.getMessage())));
             }
         }
     }

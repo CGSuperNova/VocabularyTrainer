@@ -3,6 +3,7 @@ package org.buzizi.com.vocabularyTrainer.ui;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import org.buzizi.com.vocabularyTrainer.storage.PlayerData;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,24 +14,32 @@ import java.util.List;
 public final class StatsDialog {
     private StatsDialog() {}
 
-    public static Dialog build(PlayerData data, int currentStreak) {
+    public static Dialog build(LanguageManager lang, PlayerData data, int currentStreak) {
         List<DialogBody> body = new ArrayList<>();
-        body.add(DialogFactory.line("<bold><dark_aqua>学习统计</dark_aqua></bold>"));
+        body.add(DialogFactory.line(lang.raw("stats.heading")));
         body.add(DialogFactory.line(" "));
-        body.add(DialogFactory.line("<gray>玩家：<white>" + data.name() + "</white></gray>"));
-        body.add(DialogFactory.line("<gray>当前连续：<gold>" + currentStreak + "</gold> 天</gray>"));
-        body.add(DialogFactory.line("<gray>累计打卡：<white>" + data.totalCheckins() + "</white> 天</gray>"));
-        body.add(DialogFactory.line("<gray>完成会话：<white>" + data.totalSessions() + "</white> 次</gray>"));
-        body.add(DialogFactory.line("<gray>最近打卡：<white>"
-                + (data.lastCheckinDate().isEmpty() ? "无" : data.lastCheckinDate()) + "</white></gray>"));
+        body.add(DialogFactory.line(lang.raw("stats.player",
+                LanguageManager.map("name", data.name()))));
+        body.add(DialogFactory.line(lang.raw("stats.streak",
+                LanguageManager.map("streak", String.valueOf(currentStreak)))));
+        body.add(DialogFactory.line(lang.raw("stats.total-checkins",
+                LanguageManager.map("count", String.valueOf(data.totalCheckins())))));
+        body.add(DialogFactory.line(lang.raw("stats.total-sessions",
+                LanguageManager.map("count", String.valueOf(data.totalSessions())))));
+        body.add(DialogFactory.line(lang.raw("stats.last-checkin",
+                LanguageManager.map("date", data.lastCheckinDate().isEmpty()
+                        ? lang.raw("common.none") : data.lastCheckinDate()))));
         float rate = data.totalAnswers() == 0 ? 0f : (float) data.correctAnswers() / data.totalAnswers();
-        body.add(DialogFactory.line("<gray>累计正确率：<white>" + Math.round(rate * 100)
-                + "%</white> （" + data.correctAnswers() + "/" + data.totalAnswers() + "）</gray>"));
-        body.add(DialogFactory.line("<gray>常用词书：<white>" + data.bookId() + "</white></gray>"));
+        body.add(DialogFactory.line(lang.raw("stats.accuracy",
+                LanguageManager.map("accuracy", String.valueOf(Math.round(rate * 100)),
+                        "correct", String.valueOf(data.correctAnswers()),
+                        "total", String.valueOf(data.totalAnswers())))));
+        body.add(DialogFactory.line(lang.raw("stats.book",
+                LanguageManager.map("book", data.bookId()))));
 
         return DialogFactory.notice(
-                "<dark_aqua>词汇训练 - 统计</dark_aqua>",
+                lang.raw("stats.title"),
                 body,
-                DialogFactory.closeButton("<gray>关闭</gray>"));
+                DialogFactory.closeButton(lang.raw("common.close")));
     }
 }

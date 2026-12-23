@@ -1,9 +1,19 @@
 # VocabularyTrainer 配置 / VocabularyTrainer configuration
 # ------------------------------------------------------------------
 # 常规 / General
-# 语言标识（预留，当前版本未据此切换文案）
-# Language marker (reserved; the current version does not switch text based on it)
+# 界面与消息语言：zh_CN（中文，默认）| en_US（English）
+# 也可用 /vocab admin language <zh_CN|en_US> 切换；语言文件位于 language/ 目录。
+# UI/message language: zh_CN (Chinese, default) | en_US (English)
+# Also switchable via /vocab admin language <zh_CN|en_US>; files live in language/.
 language: zh_CN
+
+# 是否自动检测 GitHub / Modrinth 上的新版本并提醒管理员（有 vocab.admin 权限）。
+# Automatically check GitHub / Modrinth for new releases and notify admins (vocab.admin).
+check-update: true
+
+# 是否根据服务器出口 IP 所在地区，建议管理员切换至合适的语言（仅提醒，不自动更改）。
+# Suggest an appropriate language to admins based on the server IP region (advisory only).
+auto-detect-language: true
 
 # JSONL 词库的加载位置。相对路径基于服务器根目录解析。
 # Where JSONL word books are loaded from. Relative paths resolve against the server root directory.
@@ -45,16 +55,3 @@ database:
     use-ssl: false
   # 连接池大小（HikariCP）/ Connection pool size (HikariCP)
   pool-size: 8
-
-# 消息（MiniMessage 格式）/ Messages (MiniMessage format)
-messages:
-  prefix: '<dark_aqua>[词汇训练]</dark_aqua> '
-  no-permission: '<red>你没有权限执行该操作。</red>'
-  player-only: '<red>该命令只能由玩家执行。</red>'
-  no-books: '<red>词库为空，请先把 JSONL 词书放入插件配置目录。</red>'
-  book-not-found: '<red>找不到词书：<book></red>'
-  already-checked-in: '<yellow>今日已完成打卡，明天再来吧！</yellow>'
-  study-start: '<green>开始学习《<book>》，共 <count> 题。</green>'
-  correct: '<green>回答正确！</green>'
-  wrong: '<red>回答错误，正确答案是 <answer>。</red>'
-  no-active-session: '<yellow>当前没有进行中的学习会话。</yellow>'

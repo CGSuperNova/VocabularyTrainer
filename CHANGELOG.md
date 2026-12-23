@@ -10,6 +10,46 @@
 
 <!-- 尚未发布的变更记录在此。当前暂无已确认的待发布条目。 -->
 
+## [1.1.0] - 2026-12-23
+
+在 v1.0.0 基础上新增统计、更新检测、热加载、多语言深化与当日单词不重复等能力。
+
+### Added
+
+- **bStats 统计**：接入 `bstats-bukkit:3.2.1`（插件 ID `36219`），并在 shade 时将 `org.bstats` 重定位至 `org.buzizi.com.vocabularyTrainer.lib.bstats`；附带当前语言与已加载词书数量自定义图表。
+- **更新检测**：启动时异步检测新版本，优先 GitHub Releases，无法连接时回退 Modrinth；发现新版本时提醒控制台及在线管理员（需 `vocab.admin` 权限），管理员后续上线也会收到提醒；`config.yml` 新增 `check-update`（布尔）开关。
+- **PlugMan 热加载兼容**：`onDisable` 完整取消任务、注销监听、关闭数据库、关闭 bStats、清理会话与缓存，所有可变状态均为实例级，可安全热重载。
+- **多语言深化**：新增 `language/zh_CN.yml`（默认中文）与 `language/en_US.yml`（英文），将界面、命令、奖励与日志文本全部抽取到语言文件；`config.yml` 的 `language` 字段现可真正切换语言，并新增 `/vocab admin language <zh_CN|en_US>` 命令；`auto-detect-language` 开关启用时按服务器出口 IP 所在地区向管理员建议合适的语言（仅提醒，不自动更改）。
+- **当日单词不重复**：新增 `vt_seen_word` 表（按 `uuid`、`book_id`、`seen_date`、`word_hash` 联合主键），同一玩家在同一本词书、同一天内已出现的单词不会在之后的会话中重复出现；跨天自动重置，并定期清理 7 天前的记录。
+- **GitHub Actions 自动构建与发布**：新增 `.github/workflows/build-and-release.yml`，每次推送到分支时自动用 JDK 21 + Maven 打包 JAR，并读取 `plugin.yml` 版本发布对应的 GitHub Release（同版本重复推送更新已有 Release 的资产，不重复建 tag；也支持手动触发）。
+
+### Changed
+
+- 所有界面、命令与提示文案改由语言文件驱动，占位符统一为 `{name}` 形式；`config.yml` 移除原 `messages` 段，改由 `language/` 目录承载文案。
+- `QuestionGenerator#generate` 新增支持排除已见单词的重载；`VocabRepository#loadFromDirectory` 的日志回调改为「语言键 + 占位符」形式。
+- `UIManager#startStudy` 改为异步查询已见单词与出题，再切回主线程展示 Dialog。
+
+### Removed
+
+- **破坏性变更**：`config.yml` 中的 `messages.*` 段已移除，迁移至 `language/<语言>.yml`。升级后旧 `messages` 段不再生效，自定义文案请改在语言文件中设置。
+
+### Fixed
+
+- 修复旧版 `config.yml` 中 `language` 字段仅为预留、未实际切换文案的问题。
+- 异步回调与 Dialog 按钮回调增加 `isEnabled()` 校验，避免热重载或插件禁用后旧回调继续操作已释放的组件。
+
+### Security
+
+<!-- 暂无已确认的安全相关变更。 -->
+
+### 升级注意事项
+
+- **语言文件**：首次启动会生成 `language/zh_CN.yml` 与 `language/en_US.yml`（不覆盖已有文件）。原 `config.yml` 中的 `messages` 段已废弃，如需自定义文案请编辑语言文件后执行 `/vocab admin reload`。
+- **默认语言**：`config.yml` 的 `language` 默认 `zh_CN`；如需英文可改为 `en_US` 或执行 `/vocab admin language en_US`。`auto-detect-language` 仅向管理员给出建议，不会自动更改。
+- **数据库新表**：新增 `vt_seen_word` 表，随启动自动创建，无需手动迁移；沿用 `database.table-prefix` 前缀（默认 `vt_`）。
+- **bStats**：如不希望上报统计数据，可在 bStats 的 `config.yml` 中关闭（`enabled: false`）。bStats 已重定位，不会与其他插件冲突。
+- **更新检测**：默认开启，仅向控制台与 `vocab.admin` 提醒，不自动下载或安装更新；如无外网可设 `check-update: false` 关闭。
+
 ## [1.0.0] - 2026-12-20
 
 首个正式版本。基于 Paper 1.21.11 原生 Dialog API 的完整词汇训练闭环，包含打卡、连续天数与 Vault 经济奖励。
@@ -71,6 +111,7 @@
 - **数据库**：表名为 `vt_player`（默认前缀 `vt_`）；切换数据库类型时请自行迁移数据。
 
 <!-- 版本链接占位：仓库地址确认后补充
-[1.0.0]: <repository-url>/releases/tag/1.0.0
-[Unreleased]: <repository-url>/compare/1.0.0...HEAD
+[1.1.0]: <repository-url>/releases/tag/v1.1.0
+[1.0.0]: <repository-url>/releases/tag/v1.0.0
+[Unreleased]: <repository-url>/compare/v1.1.0...HEAD
 -->

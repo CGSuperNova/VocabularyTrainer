@@ -6,6 +6,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
 import org.buzizi.com.vocabularyTrainer.vocab.VocabBook;
 
@@ -24,12 +25,13 @@ public final class VocabCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        LanguageManager lang = plugin.lang();
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(Messages.of(plugin.msg("player-only")));
+            sender.sendMessage(Messages.of(lang.raw("command.player-only")));
             return true;
         }
         if (!player.hasPermission("vocab.use")) {
-            player.sendMessage(Messages.of(plugin.msg("no-permission")));
+            player.sendMessage(Messages.of(lang.raw("command.no-permission")));
             return true;
         }
 
@@ -45,44 +47,59 @@ public final class VocabCommand implements CommandExecutor, TabCompleter {
             }
             case "status" -> {
                 if (!player.hasPermission("vocab.status")) {
-                    player.sendMessage(Messages.of(plugin.msg("no-permission")));
+                    player.sendMessage(Messages.of(lang.raw("command.no-permission")));
                     return true;
                 }
                 plugin.ui().showStats(player, player.getUniqueId());
             }
             case "admin" -> handleAdmin(player, args);
-            default -> player.sendMessage(Messages.of(
-                    "<gray>用法：/vocab, /vocab learn [book], /vocab status, /vocab admin ...</gray>"));
+            default -> player.sendMessage(Messages.of(lang.raw("command.usage")));
         }
         return true;
     }
 
     private void handleAdmin(Player player, String[] args) {
+        LanguageManager lang = plugin.lang();
         if (!player.hasPermission("vocab.admin")) {
-            player.sendMessage(Messages.of(plugin.msg("no-permission")));
+            player.sendMessage(Messages.of(lang.raw("command.no-permission")));
             return;
         }
         if (args.length < 2) {
-            player.sendMessage(Messages.of("<gray>用法：/vocab admin book list | /vocab admin reload</gray>"));
+            player.sendMessage(Messages.of(lang.raw("command.admin-usage")));
             return;
         }
         switch (args[1].toLowerCase()) {
             case "book" -> {
                 if (args.length >= 3 && args[2].equalsIgnoreCase("list")) {
                     if (plugin.vocab().isEmpty()) {
-                        player.sendMessage(Messages.of(plugin.msg("no-books")));
+                        player.sendMessage(Messages.of(lang.raw("command.no-books")));
                         return;
                     }
-                    StringBuilder sb = new StringBuilder("<aqua>可用词书：</aqua>");
+                    StringBuilder sb = new StringBuilder(lang.raw("command.book-list-header"));
                     for (VocabBook book : plugin.vocab().all()) {
-                        sb.append("\n<white>- ").append(book.displayName())
-                                .append(" <gray>(").append(book.size()).append(" 词条)</gray></white>");
+                        sb.append("\n").append(lang.raw("command.book-list-entry",
+                                LanguageManager.map("book", book.displayName(),
+                                        "count", String.valueOf(book.size()))));
                     }
                     player.sendMessage(Messages.of(sb.toString()));
                 }
             }
             case "reload" -> plugin.reloadConfigs(player);
-            default -> player.sendMessage(Messages.of("<gray>未知的子命令。</gray>"));
+            case "language" -> {
+                if (args.length < 3) {
+                    player.sendMessage(Messages.of(lang.raw("command.language-usage")));
+                    return;
+                }
+                String code = args[2];
+                if (!plugin.lang().setLanguage(code)) {
+                    player.sendMessage(Messages.of(lang.raw("command.language-invalid",
+                            LanguageManager.map("lang", code))));
+                    return;
+                }
+                player.sendMessage(Messages.of(lang.raw("command.language-set",
+                        LanguageManager.map("lang", plugin.lang().current()))));
+            }
+            default -> player.sendMessage(Messages.of(lang.raw("command.admin-unknown")));
         }
     }
 
@@ -99,9 +116,13 @@ public final class VocabCommand implements CommandExecutor, TabCompleter {
                 && sender.hasPermission("vocab.admin")) {
             out.add("book");
             out.add("reload");
+            out.add("language");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("admin")
                 && args[1].equalsIgnoreCase("book")) {
             out.add("list");
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("admin")
+                && args[1].equalsIgnoreCase("language")) {
+            out.addAll(LanguageManager.SUPPORTED);
         }
         return out;
     }

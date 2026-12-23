@@ -6,6 +6,8 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import net.kyori.adventure.audience.Audience;
 import org.bukkit.entity.Player;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
+import org.buzizi.com.vocabularyTrainer.util.Messages;
 import org.buzizi.com.vocabularyTrainer.vocab.VocabBook;
 
 import java.util.ArrayList;
@@ -19,31 +21,34 @@ public final class BookListDialog {
     private BookListDialog() {}
 
     public static Dialog build(VocabularyTrainer plugin, UUID uuid) {
+        LanguageManager lang = plugin.lang();
         List<VocabBook> books = plugin.vocab().all();
         List<DialogBody> body = new ArrayList<>();
-        body.add(DialogFactory.line("<aqua>选择要学习的词书：</aqua>"));
-        body.add(DialogFactory.line("<gray>共 " + books.size() + " 本可用</gray>"));
+        body.add(DialogFactory.line(lang.raw("book-list.header")));
+        body.add(DialogFactory.line(lang.raw("book-list.count",
+                LanguageManager.map("count", String.valueOf(books.size())))));
         body.add(DialogFactory.line(" "));
 
         List<ActionButton> actions = new ArrayList<>();
         for (VocabBook book : books) {
             String label = book.displayName().equals(plugin.selectedBook(uuid))
-                    ? "<green>" + book.displayName() + " ✓</green>"
+                    ? lang.raw("book-list.selected-label", LanguageManager.map("book", book.displayName()))
                     : book.displayName();
-            actions.add(DialogFactory.button(label, book.size() + " 个词条",
+            actions.add(DialogFactory.button(label,
+                    lang.raw("book-list.entry-tooltip", LanguageManager.map("count", String.valueOf(book.size()))),
                     (view, audience) -> onSelect(plugin, audience, book.id())));
         }
-        actions.add(DialogFactory.closeButton("<gray>返回</gray>"));
+        actions.add(DialogFactory.closeButton(lang.raw("common.back")));
 
-        return DialogFactory.multiAction(
-                "<dark_aqua>词汇训练 - 词书列表</dark_aqua>", body, actions);
+        return DialogFactory.multiAction(lang.raw("book-list.title"), body, actions);
     }
 
     private static void onSelect(VocabularyTrainer plugin, Audience audience, String bookId) {
         if (!(audience instanceof Player player)) return;
+        if (!plugin.isEnabled()) return;
         plugin.selectBook(player.getUniqueId(), bookId);
-        player.sendMessage(org.buzizi.com.vocabularyTrainer.util.Messages.of(
-                "<green>[词汇训练] 已选择词书：<yellow>" + bookId + "</yellow></green>"));
+        player.sendMessage(Messages.of(plugin.lang().raw("command.book-selected",
+                LanguageManager.map("book", bookId))));
         plugin.ui().showMainMenu(player);
     }
 }

@@ -1,0 +1,134 @@
+# VocabularyTrainer English (en_US) language file
+# Uses MiniMessage format; placeholders look like {book}, {count} - do not rename them.
+
+prefix: '<dark_aqua>[VocabTrainer]</dark_aqua> '
+
+# Common buttons and prompts
+common:
+  close: '<gray>Close</gray>'
+  back: '<gray>Back</gray>'
+  done: '<green>Done</green>'
+  notice-title: '<dark_aqua>Notice</dark_aqua>'
+  none: 'None'
+
+# Command messages
+command:
+  player-only: '<red>This command can only be executed by a player.</red>'
+  no-permission: '<red>You do not have permission to do that.</red>'
+  usage: '<gray>Usage: /vocab, /vocab learn [book], /vocab status, /vocab admin ...</gray>'
+  admin-usage: '<gray>Usage: /vocab admin book list | /vocab admin reload | /vocab admin language <zh_CN|en_US></gray>'
+  admin-unknown: '<gray>Unknown subcommand.</gray>'
+  no-books: '<red>No word books loaded. Place JSONL files in the books directory first.</red>'
+  book-not-found: '<red>Word book not found: {book}</red>'
+  book-list-header: '<aqua>Available word books:</aqua>'
+  book-list-entry: '<white>- {book} <gray>({count} entries)</gray></white>'
+  study-start: '<green>Started studying "{book}", {count} questions.</green>'
+  reload-success: '<green>[VocabTrainer] Configuration reloaded.</green>'
+  book-selected: '<green>[VocabTrainer] Selected word book: <yellow>{book}</yellow></green>'
+  language-usage: '<gray>Usage: /vocab admin language <zh_CN|en_US></gray>'
+  language-invalid: '<red>Unsupported language: {lang}. Available: zh_CN, en_US</red>'
+  language-set: '<green>[VocabTrainer] Language set to: {lang}</green>'
+  no-new-words: '<yellow>[VocabTrainer] No new words left in this book today. Come back tomorrow or pick another book!</yellow>'
+
+# Main menu
+menu:
+  title: '<dark_aqua>VocabTrainer - Main Menu</dark_aqua>'
+  heading: '<bold><dark_aqua>VocabularyTrainer 词汇训练</dark_aqua></bold>'
+  checked-in: '<green>Checked in today - <gold>{streak}</gold> day streak</green>'
+  not-checked-in: '<yellow>Not checked in yet - finish one session to check in</yellow>'
+  current-streak: '<gray>Current streak: <gold>{streak}</gold> days</gray>'
+  current-book: '<gray>Current book: <white>{book}</white></gray>'
+  learn-button: '<green>Start Learning</green>'
+  learn-done-button: '<gray>Completed today ({streak} day streak)</gray>'
+  learn-tooltip: 'Complete a set of questions and earn rewards'
+  already-checked-in: '<yellow>Already checked in today, come back tomorrow!</yellow>'
+  select-book-button: '<aqua>Select Book</aqua>'
+  select-book-tooltip: 'Switch the word book to study'
+  stats-button: '<light_purple>View Stats</light_purple>'
+  stats-tooltip: 'View check-ins and accuracy'
+
+# Study dialog
+study:
+  title: '<dark_aqua>VocabTrainer - Study</dark_aqua>'
+  progress: '<gray>Progress: <white>{current} / {total}</white></gray>'
+  stats-line: '<gray>Answered: <white>{answered}</white> · Correct: <green>{correct}</green> · Accuracy: <aqua>{accuracy}</aqua></gray>'
+  last-question: '<gray>Previous: {result}</gray>'
+  last-none: '<gray>—</gray>'
+  last-correct: '<green>√ Correct</green>'
+  last-wrong: '<red>× Wrong</red>'
+  prompt: '<aqua>Choose the correct Chinese meaning (click a button below):</aqua>'
+  option-label: '<white>{id}. {display}</white>'
+  option-tooltip: 'Choose this meaning'
+  filler-meaning: '[Meaning {n}]'
+  answer-correct: '<green>[VocabTrainer] Correct!</green>'
+  answer-wrong: '<red>[VocabTrainer] Wrong, the correct answer is: <yellow>{answer}</yellow></red>'
+
+# Result dialog
+result:
+  title: '<dark_aqua>VocabTrainer - Result</dark_aqua>'
+  heading: '<bold><gold>Session Complete!</gold></bold>'
+  accuracy: '<gray>Accuracy: <white>{accuracy}%</white> ({correct}/{total})</gray>'
+  checked-in: '<gray>Check-in: <{color}>{text}</gray>'
+  checked-in-yes: 'Completed'
+  checked-in-no: 'Not completed'
+  streak: '<gray>Current streak: <gold>{streak}</gold> days</gray>'
+  rewards-header: '<aqua>Rewards:</aqua>'
+  reward-entry: '<white>- {reward}</white>'
+  footer: '<gray>Run /vocab status for full statistics</gray>'
+
+# Book list dialog
+book-list:
+  title: '<dark_aqua>VocabTrainer - Book List</dark_aqua>'
+  header: '<aqua>Select a word book to study:</aqua>'
+  count: '<gray>{count} books available</gray>'
+  selected-label: '<green>{book} ✓</green>'
+  entry-tooltip: '{count} entries'
+
+# Stats dialog
+stats:
+  title: '<dark_aqua>VocabTrainer - Stats</dark_aqua>'
+  heading: '<bold><dark_aqua>Study Statistics</dark_aqua></bold>'
+  player: '<gray>Player: <white>{name}</white></gray>'
+  streak: '<gray>Current streak: <gold>{streak}</gold> days</gray>'
+  total-checkins: '<gray>Total check-ins: <white>{count}</white> days</gray>'
+  total-sessions: '<gray>Sessions completed: <white>{count}</white></gray>'
+  last-checkin: '<gray>Last check-in: <white>{date}</white></gray>'
+  accuracy: '<gray>Overall accuracy: <white>{accuracy}%</white> ({correct}/{total})</gray>'
+  book: '<gray>Favourite book: <white>{book}</white></gray>'
+
+# Reward messages
+reward:
+  economy-unavailable: '<yellow>[VocabTrainer] Economy unavailable, MONEY reward skipped.</yellow>'
+  failed: '<yellow>[VocabTrainer] Reward failed, please contact an administrator.</yellow>'
+  money-gained: '<green>[VocabTrainer] Received {amount} coins</green>'
+  exp-gained: '<green>[VocabTrainer] Received {amount} XP</green>'
+  money: '{amount} coins'
+  exp: '{amount} XP'
+  command: 'Command reward'
+  permission: 'Permission {permission}'
+  milestone: '{streak}-day streak: {reward}'
+
+# Update checker
+update:
+  available: '<yellow>[VocabTrainer] New version {version} available (current {current}) - update at {url}!</yellow>'
+  console-available: 'New VocabularyTrainer version {version} available (current {current}): {url}'
+  check-failed: 'Update check failed: {reason}'
+
+# Language region detection
+language:
+  suggest: '<yellow>[VocabTrainer] The server region may prefer "{lang}". Switch with /vocab admin language {code} (or set language in config.yml).</yellow>'
+  console-suggest: 'The server region may prefer "{lang}". Set language: {code} in config.yml then run /vocab admin reload to switch.'
+
+# Startup and runtime logs
+log:
+  books-loaded: 'Loaded {count} word books.'
+  book-dir-missing: '[VocabTrainer] Word book directory not found: {path}'
+  book-scan-failed: '[VocabTrainer] Failed to scan word book directory: {reason}'
+  book-loaded: '[VocabTrainer] Loaded book ''{book}'' ({count} entries)'
+  book-load-failed: '[VocabTrainer] Failed to load {file}: {reason}'
+  db-failed: 'Failed to initialise database - disabling plugin: {reason}'
+  vault-unavailable: 'Vault economy not available - MONEY rewards will be skipped.'
+  economy-unavailable: 'Vault economy unavailable - skipped MONEY reward for {player}'
+  money-failed: 'MONEY reward failed for {player}: {reason}'
+  permission-granted: 'Granted permission {permission} to {player}'
+  permission-failed: 'Failed to grant permission {permission}: {reason}'

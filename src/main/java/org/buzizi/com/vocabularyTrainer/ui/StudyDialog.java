@@ -8,6 +8,7 @@ import net.kyori.adventure.audience.Audience;
 import org.bukkit.entity.Player;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
 import org.buzizi.com.vocabularyTrainer.study.StudySession;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
 import org.buzizi.com.vocabularyTrainer.vocab.Question;
 
@@ -28,6 +29,7 @@ public final class StudyDialog {
     private StudyDialog() {}
 
     public static Dialog build(VocabularyTrainer plugin, StudySession session, Question question) {
+        LanguageManager lang = plugin.lang();
         int current = session.index() + 1;
         int total = session.total();
         int answered = session.index();
@@ -36,18 +38,21 @@ public final class StudyDialog {
 
         String last;
         if (session.lastAnswerCorrect() == null) {
-            last = "<gray>—</gray>";
+            last = lang.raw("study.last-none");
         } else if (session.lastAnswerCorrect()) {
-            last = "<green>√ 正确</green>";
+            last = lang.raw("study.last-correct");
         } else {
-            last = "<red>× 错误</red>";
+            last = lang.raw("study.last-wrong");
         }
 
         List<DialogBody> body = new ArrayList<>();
-        body.add(DialogFactory.line("<gray>进度：<white>" + current + " / " + total + "</white> 题</gray>"));
-        body.add(DialogFactory.line("<gray>已答：<white>" + answered + "</white> 题 · 正确：<green>"
-                + correct + "</green> 题 · 正确率：<aqua>" + accuracy + "</aqua></gray>"));
-        body.add(DialogFactory.line("<gray>上一题：" + last + "</gray>"));
+        body.add(DialogFactory.line(lang.raw("study.progress",
+                LanguageManager.map("current", String.valueOf(current), "total", String.valueOf(total)))));
+        body.add(DialogFactory.line(lang.raw("study.stats-line",
+                LanguageManager.map("answered", String.valueOf(answered),
+                        "correct", String.valueOf(correct), "accuracy", accuracy))));
+        body.add(DialogFactory.line(lang.raw("study.last-question",
+                LanguageManager.map("result", last))));
         body.add(DialogFactory.line(" "));
         body.add(DialogFactory.line("<gold><bold>" + question.word() + "</bold></gold>"));
         if (!question.phonetic().isEmpty()) {
@@ -61,20 +66,21 @@ public final class StudyDialog {
             }
         }
         body.add(DialogFactory.line(" "));
-        body.add(DialogFactory.line("<aqua>请选择正确的中文释义（点击下方按钮）：</aqua>"));
+        body.add(DialogFactory.line(lang.raw("study.prompt")));
 
         UUID uuid = session.playerUuid();
         int expectedIndex = session.index();
         List<ActionButton> actions = new ArrayList<>();
         for (Question.Option option : question.options()) {
-            String label = "<white>" + option.id().toUpperCase(Locale.ROOT) + ". "
-                    + option.display() + "</white>";
-            actions.add(DialogFactory.optionButton(label, "选择该释义", 380,
+            String label = lang.raw("study.option-label",
+                    LanguageManager.map("id", option.id().toUpperCase(Locale.ROOT),
+                            "display", option.display()));
+            actions.add(DialogFactory.optionButton(label, lang.raw("study.option-tooltip"), 380,
                     (view, audience) -> onSubmit(plugin, uuid, session, expectedIndex, option.id(), audience)));
         }
 
         return DialogFactory.build(
-                Messages.of("<dark_aqua>词汇训练 - 答题</dark_aqua>"),
+                Messages.of(lang.raw("study.title")),
                 body,
                 List.of(),
                 DialogType.multiAction(actions).columns(1).build());
@@ -83,6 +89,7 @@ public final class StudyDialog {
     private static void onSubmit(VocabularyTrainer plugin, UUID uuid, StudySession session,
                                  int expectedIndex, String optionId, Audience audience) {
         if (!(audience instanceof Player player)) return;
+        if (!plugin.isEnabled()) return;
         StudySession active = plugin.sessions().get(uuid);
         if (active == null || active != session || !player.isOnline()) return;
         // Ignore callbacks belonging to a question that has already been answered.
@@ -91,11 +98,12 @@ public final class StudyDialog {
         if (question == null) return;
 
         boolean correct = session.answer(optionId);
+        LanguageManager lang = plugin.lang();
         if (correct) {
-            player.sendMessage(Messages.of("<green>[词汇训练] 回答正确！</green>"));
+            player.sendMessage(Messages.of(lang.raw("study.answer-correct")));
         } else {
-            player.sendMessage(Messages.of("<red>[词汇训练] 回答错误，正确答案是：<yellow>"
-                    + question.correctMeaning() + "</yellow></red>"));
+            player.sendMessage(Messages.of(lang.raw("study.answer-wrong",
+                    LanguageManager.map("answer", question.correctMeaning()))));
         }
 
         if (session.finished()) {

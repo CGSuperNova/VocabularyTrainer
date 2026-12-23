@@ -8,11 +8,14 @@ import org.bukkit.entity.Player;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
 import org.buzizi.com.vocabularyTrainer.checkin.CheckInService;
 import org.buzizi.com.vocabularyTrainer.study.StudySession;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
 import org.buzizi.com.vocabularyTrainer.vocab.Question;
 import org.buzizi.com.vocabularyTrainer.vocab.VocabBook;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -37,7 +40,7 @@ public final class UIManager {
 
     public void showStats(Player player, UUID uuid) {
         PlayerDataSnapshot snapshot = loadSnapshot(uuid);
-        player.showDialog(StatsDialog.build(snapshot.data(), snapshot.streak()));
+        player.showDialog(StatsDialog.build(plugin.lang(), snapshot.data(), snapshot.streak()));
     }
 
     private record PlayerDataSnapshot(org.buzizi.com.vocabularyTrainer.storage.PlayerData data,
@@ -52,29 +55,58 @@ public final class UIManager {
     }
 
     /**
-     * Start a study session. Book loading/questions are generated off-thread
-     * when possible; here the book is already in memory so it is instant.
+     * Start a study session. Seen-word lookup and question generation happen
+     * off the main thread; the session and dialog are created back on main.
      */
     public void startStudy(Player player, String bookId) {
         VocabBook book = plugin.vocab().get(bookId);
         if (book == null) {
-            player.sendMessage(Messages.of(plugin.msg("book-not-found")
-                    .replace("<book>", bookId)));
+            player.sendMessage(Messages.of(plugin.lang().raw("command.book-not-found",
+                    LanguageManager.map("book", bookId))));
             return;
         }
         int count = Math.max(1, plugin.getConfig().getInt("books.questions-per-session", 10));
-        List<Question> questions = plugin.questionGenerator().generate(book, count);
-        if (questions.isEmpty()) {
-            player.sendMessage(Messages.of(plugin.msg("no-books")));
-            return;
-        }
-        plugin.selectBook(player.getUniqueId(), bookId);
-        StudySession session = new StudySession(player.getUniqueId(), bookId, questions);
-        plugin.sessions().start(session);
-        player.sendMessage(Messages.of(plugin.msg("study-start")
-                .replace("<book>", bookId)
-                .replace("<count>", String.valueOf(questions.size()))));
-        player.showDialog(StudyDialog.build(plugin, session, session.current()));
+        UUID uuid = player.getUniqueId();
+        String date = CheckInService.today();
+
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            Set<String> seen;
+            try {
+                seen = plugin.seenWords().seenHashes(uuid, bookId, date);
+            } catch (Exception e) {
+                plugin.getLogger().fine("Failed to load seen words: " + e.getMessage());
+                seen = Set.of();
+            }
+            List<Question> questions = plugin.questionGenerator()
+                    .fillerTemplate(plugin.lang().raw("study.filler-meaning"))
+                    .generate(book, count, seen);
+            if (questions.isEmpty()) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (plugin.isEnabled() && player.isOnline()) {
+                        player.sendMessage(Messages.of(plugin.lang().raw("command.no-new-words")));
+                    }
+                });
+                return;
+            }
+            List<String> words = new ArrayList<>(questions.size());
+            for (Question q : questions) words.add(q.word());
+            try {
+                plugin.seenWords().record(uuid, bookId, date, words);
+            } catch (Exception e) {
+                plugin.getLogger().fine("Failed to record seen words: " + e.getMessage());
+            }
+
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!plugin.isEnabled() || !player.isOnline()) return;
+                plugin.selectBook(uuid, bookId);
+                StudySession session = new StudySession(uuid, bookId, questions);
+                plugin.sessions().start(session);
+                player.sendMessage(Messages.of(plugin.lang().raw("command.study-start",
+                        LanguageManager.map("book", bookId,
+                                "count", String.valueOf(questions.size())))));
+                player.showDialog(StudyDialog.build(plugin, session, session.current()));
+            });
+        });
     }
 
     /**
@@ -94,6 +126,7 @@ public final class UIManager {
             plugin.checkIn().recordAnswers(uuid, correct, total);
 
             Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!plugin.isEnabled() || !player.isOnline()) return;
                 plugin.sessions().remove(uuid);
                 List<String> rewards = plugin.rewards().grant(
                         player, accuracy, result.firstToday(), result.streak(), bookId);
@@ -101,7 +134,7 @@ public final class UIManager {
                 boolean doneToday = plugin.checkIn().completedToday(uuid);
                 int streak = plugin.checkIn().currentStreak(uuid);
                 player.showDialog(ResultDialog.build(
-                        correct, total, accuracy, doneToday, streak, rewards));
+                        plugin.lang(), correct, total, accuracy, doneToday, streak, rewards));
             });
         });
     }
@@ -109,8 +142,9 @@ public final class UIManager {
     /**
      * Send a simple notice dialog with one close button.
      */
-    public void notice(Audience audience, String title, String message) {
+    public void notice(Audience audience, String title, Component message) {
         audience.showDialog(DialogFactory.notice(
-                title, DialogFactory.lines(message), DialogFactory.closeButton("<gray>关闭</gray>")));
+                title, List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(message, 400)),
+                DialogFactory.closeButton(plugin.lang().raw("common.close"))));
     }
 }

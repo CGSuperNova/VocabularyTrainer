@@ -41,7 +41,12 @@
 - **打卡与连续天数**：完成一组会话即打卡；跨天判定在打开菜单、开始学习、完成会话时动态计算，不依赖午夜定时任务；支持漏签中断与宽限天数配置。
 - **奖励系统**：支持 `MONEY`（Vault）、`COMMAND`、`EXP`、`PERMISSION` 四类奖励；完成奖励可按正确率系数缩放，每日首次完成才发放，连续天数达到 3 / 7 / 14 / 30 时触发阶梯奖励；可按词书分别配置不同的奖励。
 - **词库加载**：逐行流式解析 JSONL，兼容 KyleBing/english-vocabulary 的 `full` 与 `simple` 两种 schema；加载在异步线程完成。
-- **数据持久化**：HikariCP 连接池 + SQLite（默认）/ MySQL/MariaDB（可选），`vt_player` 表记录打卡、连续天数与答题统计。
+- **当日单词不重复**：同一玩家在同一本词书、同一天内，已出现过的单词不会在之后的会话中再次出现；跨天自动重置，过期记录定期清理。
+- **数据持久化**：HikariCP 连接池 + SQLite（默认）/ MySQL/MariaDB（可选），`vt_player` 表记录打卡、连续天数与答题统计，`vt_seen_word` 表记录当日已见单词。
+- **多语言**：全部界面、命令与提示文本抽取到 `language/` 目录下的 `zh_CN.yml`（默认中文）与 `en_US.yml`（英文）；可通过 `config.yml` 的 `language` 或 `/vocab admin language` 切换；可选根据服务器 IP 所在地区提醒管理员切换合适语言。
+- **更新检测**：启动时异步检查 GitHub Releases 是否有新版本，失败时回退到 Modrinth；发现新版本时提醒控制台与在线管理员；可通过 `check-update` 开关。
+- **热加载兼容**：关闭时完整释放任务、监听器、数据库连接、会话与 bStats 指标，支持 PlugMan 等工具热重载。
+- **bStats 统计**：匿名上报插件使用情况（插件 ID `36219`），附带当前语言与词书数量图表。
 - **健壮性处理**：奖励发放切回主线程执行；Vault 缺失时跳过金币奖励并告警；答题回调中校验会话是否仍活跃，且校验回调对应的题号，防止玩家退出或旧界面的过期点击串题。
 
 ## 兼容与依赖
@@ -60,7 +65,7 @@
 ## 安装
 
 1. 构建或获取 `VocabularyTrainer.jar`（见[构建与开发](#构建与开发)），放入服务器的 `plugins/` 目录。
-2. 首次启动后，插件会在 `plugins/VocabularyTrainer/` 下生成 `config.yml` 与 `rewards.yml`。
+2. 首次启动后，插件会在 `plugins/VocabularyTrainer/` 下生成 `config.yml`、`rewards.yml` 以及 `language/zh_CN.yml`、`language/en_US.yml`。
 3. 准备词库：将 KyleBing/english-vocabulary 的 JSONL 文件（例如 `full_line_jsonl/full/正序/*.jsonl`）复制到 `config.yml` 中 `books.directory` 指定的目录，默认相对服务器根目录的 `vocabulary-books/`。
    - 支持文件名作为词书 id，例如 `四级.jsonl` 的 id 为 `四级`。
    - 也兼容 `simple` schema 的 JSONL。
@@ -75,7 +80,9 @@
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `language` | `zh_CN` | 语言标识（预留，当前版本未据此切换文案） |
+| `language` | `zh_CN` | 界面与消息语言：`zh_CN`（中文，默认）/ `en_US`（英文），也可用 `/vocab admin language` 切换 |
+| `check-update` | `true` | 是否自动检测 GitHub / Modrinth 新版本并提醒管理员 |
+| `auto-detect-language` | `true` | 是否根据服务器出口 IP 所在地区建议管理员切换语言（仅提醒，不自动更改） |
 | `books.directory` | `vocabulary-books` | 词库目录；相对路径基于服务器根目录，绝对路径按原样使用 |
 | `books.files` | `[jsonl]` | 加载的文件扩展名后缀 |
 | `books.default` | `四级` | 未指定词书时使用的默认词书 id |
@@ -84,12 +91,20 @@
 | `checkin.grace-days` | `0` | 漏签宽限天数，`0` 为严格模式 |
 | `database.type` | `sqlite` | 可选 `sqlite` / `mysql` / `mariadb` |
 | `database.sqlite-file` | `vocabulary.db` | SQLite 数据库文件名，位于插件数据目录 |
-| `database.table-prefix` | `vt_` | 表名前缀，默认表名为 `vt_player` |
+| `database.table-prefix` | `vt_` | 表名前缀，默认表名为 `vt_player` 与 `vt_seen_word` |
 | `database.mysql.*` | 见文件 | MySQL/MariaDB 连接参数 |
 | `database.pool-size` | `8` | HikariCP 最大连接数；SQLite 模式下固定为 1 |
-| `messages.*` | 见文件 | MiniMessage 格式文案 |
 
-> **关于 `messages.*`**：当前版本实际接入的键为 `player-only`、`no-permission`、`no-books`、`book-not-found`、`study-start`。`prefix`、`already-checked-in`、`correct`、`wrong`、`no-active-session` 已在文件中定义但尚未被代码调用，修改它们暂不会影响游戏内文案。
+### `language/` 目录
+
+插件全部界面、命令与提示文本均在此目录的语言文件中，采用 MiniMessage 格式，占位符形如 `{book}`、`{count}`：
+
+| 文件 | 说明 |
+| --- | --- |
+| `language/zh_CN.yml` | 简体中文（默认） |
+| `language/en_US.yml` | 英文 |
+
+首次启动自动生成且不会覆盖已有文件，可直接编辑自定义文案。修改后执行 `/vocab admin reload` 生效；也可用 `/vocab admin language <zh_CN|en_US>` 切换语言（会写回 `config.yml`）。若 `auto-detect-language: true`，插件会根据服务器出口 IP 所在地区向管理员建议合适的语言，但不会自动更改。
 
 ### `rewards.yml`
 
@@ -147,9 +162,10 @@ books:
 | `/vocab learn [book]` | `vocab.use` | 直接开始学习；省略 `book` 时使用当前选择的词书或 `books.default` |
 | `/vocab status` | `vocab.status`（默认允许） | 查看统计 Dialog |
 | `/vocab admin book list` | `vocab.admin`（默认 OP） | 在聊天栏列出已加载词书及词条数 |
-| `/vocab admin reload` | `vocab.admin` | 重载配置、奖励配置与词库 |
+| `/vocab admin reload` | `vocab.admin` | 重载配置、语言文件、奖励配置与词库 |
+| `/vocab admin language <zh_CN\|en_US>` | `vocab.admin` | 切换界面语言并写回 `config.yml` |
 
-命令支持 Tab 补全（子命令、词书 id）。控制台执行 `/vocab` 会收到「只能由玩家执行」提示。
+命令支持 Tab 补全（子命令、词书 id、语言代码）。控制台执行 `/vocab` 会收到「只能由玩家执行」提示。
 
 ### 学习流程
 
@@ -158,7 +174,8 @@ books:
 3. 点击「开始学习」（或使用 `/vocab learn [book]`）进入答题。
 4. 每题显示英文单词、音标（若有）与例句（若有），下方以四个独立按钮呈现中文释义，点击其中一个即作答。
 5. 答题 Dialog 顶部实时显示当前进度（第几题/共几题）、已答题数、正确率与上一题的对错；提交后即时反馈对错。完成全部题目后进入结果 Dialog，显示正确率、打卡状态、连续天数与奖励摘要。
-6. 当日已打卡时，主菜单的「开始学习」按钮变为「今日已完成（连续 X 天）」，点击后仅显示提示，不再进入学习。
+6. 同一本词书当日已出现过的单词不会在之后的会话中出现；若该词书当日已无新词，会提示换一本或次日再来。
+7. 当日已打卡时，主菜单的「开始学习」按钮变为「今日已完成（连续 X 天）」，点击后仅显示提示，不再进入学习。
 
 ## 常见问题
 
@@ -174,8 +191,11 @@ A：答题回调会校验会话是否仍有效。若玩家退出、重连或会�
 **Q：连续天数为什么归零了？**
 A：默认 `break-on-missed-day: true` 且 `grace-days: 0`，漏签一天即中断。如需宽限，请调整 `checkin` 配置。
 
-**Q：自定义的消息文案没生效？**
-A：参见[关于 `messages.*`](#配置)——部分消息键当前尚未被代码调用。
+**Q：自定义的消息文案怎么改？**
+A：编辑 `plugins/VocabularyTrainer/language/` 下对应的语言文件（MiniMessage 格式），然后执行 `/vocab admin reload`。详见[language/ 目录](#language-目录)。
+
+**Q：为什么会提示「发现新版本」或建议切换语言？**
+A：启动时插件会异步检查 GitHub Releases（失败时回退 Modrinth）并提醒有 `vocab.admin` 权限的管理员；同时可按服务器 IP 所在地区建议语言。两者均只提醒、不自动更改，可在 `config.yml` 中通过 `check-update` 与 `auto-detect-language` 关闭。
 
 **Q：能否直接打包 VaultAPI 省去服务器安装？**
 A：不能。VaultAPI 为 `provided`，打包会导致类加载冲突。
@@ -186,7 +206,7 @@ A：不能。VaultAPI 为 `provided`，打包会导致类加载冲突。
 mvn clean package
 ```
 
-产物为 `target/VocabularyTrainer-1.0.0.jar`（已 shade 所需依赖，Gson 与 HikariCP 已重定位）。源码仓库：https://github.com/CGSuperNova/VocabularyTrainer.git
+产物为 `target/VocabularyTrainer.jar`（已 shade 所需依赖，Gson、HikariCP 与 bStats 均已重定位）。仓库已配置 GitHub Actions（`.github/workflows/build-and-release.yml`）：每次推送到分支会自动以 JDK 21 + Maven 打包并发布对应版本的 Release。源码仓库：https://github.com/CGSuperNova/VocabularyTrainer.git
 
 代码结构：
 
@@ -200,7 +220,7 @@ org.buzizi.com.vocabularyTrainer
 ├── storage/   数据库与玩家数据仓储
 ├── command/   命令与 Tab 补全
 ├── listener/  玩家加入监听
-└── util/      消息辅助
+└── util/      消息辅助、语言管理、更新检测、地区语言建议
 ```
 
 ## 贡献
@@ -245,7 +265,12 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 - **Check-in & streak**: completing a session counts as a check-in; day rollover is resolved dynamically when opening the menu, starting a session, or finishing a session — no midnight scheduler. Missed days can break the streak, with configurable grace days.
 - **Rewards**: four types — `MONEY` (Vault), `COMMAND`, `EXP`, `PERMISSION`. Completion rewards may scale with accuracy and are granted only on the first completion of the day; milestone rewards trigger when the streak reaches exactly 3 / 7 / 14 / 30. Rewards can be configured separately per word book.
 - **Word book loading**: streaming JSONL line parsing, compatible with both the `full` and `simple` schemas of KyleBing/english-vocabulary; loading runs on an async thread.
-- **Persistence**: HikariCP connection pool with SQLite (default) / MySQL / MariaDB (optional); the `vt_player` table stores check-ins, streaks, and answer statistics.
+- **No same-day repeats**: within a word book, words a player has already seen today will not appear again in later sessions; the pool resets daily and old records are periodically purged.
+- **Persistence**: HikariCP connection pool with SQLite (default) / MySQL / MariaDB (optional); the `vt_player` table stores check-ins, streaks, and answer statistics, and `vt_seen_word` records words seen today.
+- **Multi-language**: all screen, command, and prompt text lives in `language/zh_CN.yml` (default Chinese) and `language/en_US.yml`; switch via `config.yml` `language` or `/vocab admin language`, with an optional region-based suggestion to admins based on the server IP.
+- **Update checker**: asynchronously checks GitHub Releases on startup, falling back to Modrinth if GitHub is unreachable; notifies the console and online admins when a newer version is found; toggle with `check-update`.
+- **Hot-reload friendly**: releases tasks, listeners, database connections, sessions, and bStats metrics on disable so PlugMan and similar tools can reload it cleanly.
+- **bStats metrics**: anonymous usage reporting (plugin ID `36219`) with custom charts for language and loaded word book count.
 - **Robustness**: reward granting is scheduled back on the main thread; when Vault is missing, money rewards are skipped with a warning; answer callbacks verify the session is still active and validate the question index, so a stale click from a closed screen cannot answer the wrong question.
 
 ## Compatibility & Dependencies
@@ -264,7 +289,7 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 ## Installation
 
 1. Build or obtain `VocabularyTrainer.jar` (see [Build & Development](#build--development)) and place it in the server's `plugins/` directory.
-2. On first start, the plugin generates `config.yml` and `rewards.yml` under `plugins/VocabularyTrainer/`.
+2. On first start, the plugin generates `config.yml`, `rewards.yml`, and `language/zh_CN.yml` + `language/en_US.yml` under `plugins/VocabularyTrainer/`.
 3. Prepare word books: copy JSONL files from KyleBing/english-vocabulary (e.g. `full_line_jsonl/full/正序/*.jsonl`) into the directory set by `books.directory` in `config.yml` — by default `vocabulary-books/` relative to the server root.
    - The file name is used as the book id; e.g. `四级.jsonl` has id `四级`.
    - JSONL files using the `simple` schema are also supported.
@@ -279,7 +304,9 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `language` | `zh_CN` | Language marker (reserved; the current version does not switch text based on it) |
+| `language` | `zh_CN` | UI/message language: `zh_CN` (Chinese, default) / `en_US` (English); also switchable via `/vocab admin language` |
+| `check-update` | `true` | Automatically check GitHub / Modrinth for new releases and notify admins |
+| `auto-detect-language` | `true` | Suggest an appropriate language to admins based on the server IP region (advisory only) |
 | `books.directory` | `vocabulary-books` | Word book directory; relative paths resolve against the server root, absolute paths are used as-is |
 | `books.files` | `[jsonl]` | File extension suffixes to load |
 | `books.default` | `四级` | Default book id when no book is specified |
@@ -288,12 +315,20 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 | `checkin.grace-days` | `0` | Grace days before a missed day breaks the streak; `0` is strict |
 | `database.type` | `sqlite` | One of `sqlite` / `mysql` / `mariadb` |
 | `database.sqlite-file` | `vocabulary.db` | SQLite database file name, inside the plugin data folder |
-| `database.table-prefix` | `vt_` | Table name prefix; default table is `vt_player` |
+| `database.table-prefix` | `vt_` | Table name prefix; default tables are `vt_player` and `vt_seen_word` |
 | `database.mysql.*` | see file | MySQL/MariaDB connection parameters |
 | `database.pool-size` | `8` | HikariCP maximum pool size; fixed to 1 in SQLite mode |
-| `messages.*` | see file | Messages in MiniMessage format |
 
-> **About `messages.*`**: the keys actually used in the current version are `player-only`, `no-permission`, `no-books`, `book-not-found`, and `study-start`. `prefix`, `already-checked-in`, `correct`, `wrong`, and `no-active-session` are defined in the file but not yet called by the code; changing them has no effect on in-game text for now.
+### `language/` directory
+
+All screen, command, and prompt text lives in the language files here, using MiniMessage format with `{placeholder}` style placeholders:
+
+| File | Description |
+| --- | --- |
+| `language/zh_CN.yml` | Simplified Chinese (default) |
+| `language/en_US.yml` | English |
+
+Generated on first start without overwriting existing files, so you may edit them freely. Run `/vocab admin reload` to apply changes, or `/vocab admin language <zh_CN|en_US>` to switch languages (persisted to `config.yml`). When `auto-detect-language: true`, the plugin suggests a suitable language to admins based on the server's egress IP region without changing it automatically.
 
 ### `rewards.yml`
 
@@ -351,9 +386,10 @@ Books not listed under `books` use the global rewards. A non-empty book-level `c
 | `/vocab learn [book]` | `vocab.use` | Start learning directly; without `book`, use the selected book or `books.default` |
 | `/vocab status` | `vocab.status` (default allow) | Open the stats Dialog |
 | `/vocab admin book list` | `vocab.admin` (default OP) | List loaded books and entry counts in chat |
-| `/vocab admin reload` | `vocab.admin` | Reload config, reward config, and word books |
+| `/vocab admin reload` | `vocab.admin` | Reload config, language files, reward config, and word books |
+| `/vocab admin language <zh_CN\|en_US>` | `vocab.admin` | Switch UI language and persist it to `config.yml` |
 
-Commands support Tab completion (subcommands and book ids). Running `/vocab` from the console returns a "player only" message.
+Commands support Tab completion (subcommands, book ids, language codes). Running `/vocab` from the console returns a "player only" message.
 
 ### Learning Flow
 
@@ -362,7 +398,8 @@ Commands support Tab completion (subcommands and book ids). Running `/vocab` fro
 3. Click "Start Learning" (or run `/vocab learn [book]`) to begin the quiz.
 4. Each question shows the English word, phonetics (if available), and an example sentence (if available), with four Chinese meanings as four separate buttons; click one to answer.
 5. The top of the quiz Dialog shows live progress (current/total), answered count, accuracy, and the result of the previous question; feedback is shown immediately. After the final question, the results Dialog shows accuracy, check-in status, streak, and a reward summary.
-6. Once checked in for the day, the main menu button becomes "Already completed today (streak X)"; clicking it only shows a notice and does not start a session.
+6. Words already seen today in the same book will not appear again in later sessions; when no new words remain, you are prompted to choose another book or come back tomorrow.
+7. Once checked in for the day, the main menu button becomes "Already completed today (streak X)"; clicking it only shows a notice and does not start a session.
 
 ## FAQ
 
@@ -378,8 +415,11 @@ A: Answer callbacks verify the session is still valid. If the player left, rejoi
 **Q: Why did my streak reset to zero?**
 A: By default `break-on-missed-day: true` and `grace-days: 0`, so one missed day breaks the streak. Adjust the `checkin` config if you want grace days.
 
-**Q: My custom messages are not taking effect?**
-A: See [About `messages.*`](#configuration) — some message keys are not yet called by the code.
+**Q: How do I customise messages?**
+A: Edit the language files in `plugins/VocabularyTrainer/language/` (MiniMessage format) and run `/vocab admin reload`. See [language/ directory](#language-directory).
+
+**Q: Why do I see a "new version available" notice or a language suggestion?**
+A: On startup the plugin asynchronously checks GitHub Releases (falling back to Modrinth) and notifies admins with `vocab.admin`, and may suggest a language based on the server IP region. Both are advisory only and can be disabled with `check-update` and `auto-detect-language` in `config.yml`.
 
 **Q: Can I shade VaultAPI to avoid installing it on the server?**
 A: No. VaultAPI is `provided`; shading it causes classloader conflicts.
@@ -390,7 +430,7 @@ A: No. VaultAPI is `provided`; shading it causes classloader conflicts.
 mvn clean package
 ```
 
-The artifact is `target/VocabularyTrainer-1.0.0.jar` (required dependencies are shaded; Gson and HikariCP are relocated). Source repository: https://github.com/CGSuperNova/VocabularyTrainer.git
+The artifact is `target/VocabularyTrainer.jar` (required dependencies are shaded; Gson, HikariCP, and bStats are relocated). A GitHub Actions workflow (`.github/workflows/build-and-release.yml`) builds with JDK 21 + Maven and publishes a Release on every branch push. Source repository: https://github.com/CGSuperNova/VocabularyTrainer.git
 
 Code structure:
 
@@ -404,7 +444,7 @@ org.buzizi.com.vocabularyTrainer
 ├── storage/   database and player data repository
 ├── command/   commands and Tab completion
 ├── listener/  player join listener
-└── util/      message helpers
+└── util/      message helpers, language manager, update checker, region suggestion
 ```
 
 ## Contributing

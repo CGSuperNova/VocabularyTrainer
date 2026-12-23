@@ -17,14 +17,35 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class QuestionGenerator {
     private static final String[] IDS = {"a", "b", "c", "d"};
+    private volatile String fillerTemplate = "【释义 {n}】";
+
+    /** Set the localized placeholder used for degenerate books. */
+    public QuestionGenerator fillerTemplate(String template) {
+        if (template != null && !template.isEmpty()) this.fillerTemplate = template;
+        return this;
+    }
 
     /**
      * Generate {@code count} unique questions from the book.
      */
     public List<Question> generate(VocabBook book, int count) {
+        return generate(book, count, Set.of());
+    }
+
+    /**
+     * Generate {@code count} unique questions from the book, excluding words
+     * whose hashes are in {@code excludedWordHashes} (e.g. words already seen
+     * today). Returns fewer than {@code count} when the filtered pool is small.
+     */
+    public List<Question> generate(VocabBook book, int count, Set<String> excludedWordHashes) {
         List<VocabEntry> pool = new ArrayList<>();
         for (VocabEntry e : book.entries()) {
-            if (e.hasMeaning()) pool.add(e);
+            if (!e.hasMeaning()) continue;
+            if (excludedWordHashes != null
+                    && excludedWordHashes.contains(org.buzizi.com.vocabularyTrainer.storage.SeenWordRepository.hashWord(e.word()))) {
+                continue;
+            }
+            pool.add(e);
         }
         if (pool.isEmpty()) return List.of();
 
@@ -83,7 +104,7 @@ public final class QuestionGenerator {
         // Degenerate book: pad with cheap variants rather than crashing.
         int pad = 1;
         while (distractors.size() < 3) {
-            String filler = "【释义 " + pad + "】";
+            String filler = fillerTemplate.replace("{n}", String.valueOf(pad));
             if (used.add(filler)) distractors.add(filler);
             pad++;
         }

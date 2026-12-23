@@ -5,11 +5,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachment;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Grants rewards. All Vault/command calls are executed on the main thread.
@@ -28,20 +28,17 @@ public final class RewardService {
     public RewardConfig config() { return config; }
 
     /**
-     * Represents a summary line to show in the result dialog.
-     */
-    public record Grant(String message) {}
-
-    /**
      * Schedule reward granting on the main thread and return a list of summary
-     * strings that will be filled in once grants are executed.
+     * strings that will be shown in the result dialog.
      */
     public List<String> grant(Player player, double accuracy, boolean firstToday, int streak, String bookId) {
         List<String> summary = new ArrayList<>();
         if (!config.enabled()) return summary;
         List<RewardConfig.Reward> completionRewards = config.completionFor(bookId);
+        LanguageManager lang = plugin.lang();
 
         Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!plugin.isEnabled()) return;
             List<RewardConfig.Reward> toGrant = new ArrayList<>();
 
             // Completion reward: only on first completion of the day when configured.
@@ -59,30 +56,28 @@ public final class RewardService {
                         double amount = round2(reward.amount() * multiplier);
                         if (amount <= 0) break;
                         if (!economy.isAvailable()) {
-                            plugin.getLogger().warning(
-                                    "Vault economy unavailable - skipped MONEY reward for " + player.getName());
-                            player.sendMessage(Messages.of(
-                                    "<yellow>[词汇训练] 经济系统不可用，金币奖励已跳过。</yellow>"));
+                            plugin.getLogger().warning(lang.raw("log.economy-unavailable",
+                                    LanguageManager.map("player", player.getName())));
+                            player.sendMessage(Messages.of(lang.raw("reward.economy-unavailable")));
                             break;
                         }
                         EconomyResponse response = economy.deposit(player, amount);
                         if (response == null || !response.transactionSuccess()) {
                             String reason = response == null ? "no response" : response.errorMessage;
-                            plugin.getLogger().warning(
-                                    "MONEY reward failed for " + player.getName() + ": " + reason);
-                            player.sendMessage(Messages.of(
-                                    "<yellow>[词汇训练] 奖励发放失败，请联系管理员。</yellow>"));
+                            plugin.getLogger().warning(lang.raw("log.money-failed",
+                                    LanguageManager.map("player", player.getName(), "reason", reason)));
+                            player.sendMessage(Messages.of(lang.raw("reward.failed")));
                         } else {
-                            player.sendMessage(Messages.of(
-                                    "<green>[词汇训练] 获得金币：&e" + amount + "</green>"));
+                            player.sendMessage(Messages.of(lang.raw("reward.money-gained",
+                                    LanguageManager.map("amount", String.valueOf(amount)))));
                         }
                     }
                     case EXP -> {
                         int amount = (int) Math.round(reward.amount() * multiplier);
                         if (amount > 0) {
                             player.giveExp(amount);
-                            player.sendMessage(Messages.of(
-                                    "<green>[词汇训练] 获得经验：&e" + amount + "</green>"));
+                            player.sendMessage(Messages.of(lang.raw("reward.exp-gained",
+                                    LanguageManager.map("amount", String.valueOf(amount)))));
                         }
                     }
                     case COMMAND -> {
@@ -97,11 +92,13 @@ public final class RewardService {
                             // which is the intended "persistent for this session" behaviour.
                             PermissionAttachment attachment =
                                     player.addAttachment(plugin, reward.permission(), true);
-                            plugin.getLogger().info("Granted permission " + reward.permission()
-                                    + " to " + player.getName());
+                            plugin.getLogger().info(lang.raw("log.permission-granted",
+                                    LanguageManager.map("permission", reward.permission(),
+                                            "player", player.getName())));
                         } catch (Throwable t) {
-                            plugin.getLogger().warning(
-                                    "Failed to grant permission " + reward.permission() + ": " + t.getMessage());
+                            plugin.getLogger().warning(lang.raw("log.permission-failed",
+                                    LanguageManager.map("permission", reward.permission(),
+                                            "reason", String.valueOf(t.getMessage()))));
                         }
                     }
                 }
@@ -109,7 +106,6 @@ public final class RewardService {
         });
 
         // Build a textual preview synchronously for the result dialog.
-        if (!config.enabled()) return summary;
         boolean willGrant = config.dailyFirstOnly() ? firstToday : true;
         if (willGrant) {
             for (RewardConfig.Reward r : completionRewards) {
@@ -117,17 +113,22 @@ public final class RewardService {
             }
         }
         for (RewardConfig.Reward r : config.milestoneFor(bookId, streak)) {
-            summary.add("连续 " + streak + " 天：" + describe(r));
+            summary.add(lang.raw("reward.milestone",
+                    LanguageManager.map("streak", String.valueOf(streak), "reward", describe(r))));
         }
         return summary;
     }
 
-    private static String describe(RewardConfig.Reward r) {
+    private String describe(RewardConfig.Reward r) {
+        LanguageManager lang = plugin.lang();
         return switch (r.type()) {
-            case MONEY -> "金币 " + r.amount();
-            case EXP -> "经验 " + (int) r.amount();
-            case COMMAND -> "命令奖励";
-            case PERMISSION -> "权限 " + r.permission();
+            case MONEY -> lang.raw("reward.money",
+                    LanguageManager.map("amount", String.valueOf(r.amount())));
+            case EXP -> lang.raw("reward.exp",
+                    LanguageManager.map("amount", String.valueOf((int) r.amount())));
+            case COMMAND -> lang.raw("reward.command");
+            case PERMISSION -> lang.raw("reward.permission",
+                    LanguageManager.map("permission", r.permission()));
         };
     }
 

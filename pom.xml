@@ -63,6 +63,13 @@
             <artifactId>mysql-connector-j</artifactId>
             <version>9.2.0</version>
         </dependency>
+        <!-- bStats metrics; must be shaded & relocated to avoid clashes with other plugins -->
+        <dependency>
+            <groupId>org.bstats</groupId>
+            <artifactId>bstats-bukkit</artifactId>
+            <version>3.2.1</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -114,6 +121,10 @@
                                 <relocation>
                                     <pattern>com.zaxxer.hikari</pattern>
                                     <shadedPattern>org.buzizi.com.vocabularyTrainer.lib.hikari</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>org.bstats</pattern>
+                                    <shadedPattern>org.buzizi.com.vocabularyTrainer.lib.bstats</shadedPattern>
                                 </relocation>
                             </relocations>
                         </configuration>

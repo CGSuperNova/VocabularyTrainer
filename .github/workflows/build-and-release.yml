@@ -1,0 +1,66 @@
+name: Build and Release
+
+# 每次推送到任意分支时自动打包 JAR 并发布 Release。
+# Build the shaded JAR and publish a Release on every push to any branch.
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Read plugin version
+        id: version
+        run: |
+          VERSION=$(grep -E '^version:' src/main/resources/plugin.yml \
+            | head -n 1 \
+            | sed -E "s/^version:[[:space:]]*['\"]?([^'\"[:space:]]+)['\"]?.*/\1/")
+          if [ -z "$VERSION" ]; then
+            echo "Failed to read version from plugin.yml" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Plugin version: $VERSION"
+
+      - name: Build with Maven
+        run: mvn -B clean package
+
+      - name: Prepare release asset
+        run: |
+          mkdir -p release
+          cp target/VocabularyTrainer.jar "release/VocabularyTrainer-${{ steps.version.outputs.version }}.jar"
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          # Tag follows plugin.yml version (e.g. v1.1.0). Re-pushing the same
+          # version updates the existing Release's asset instead of creating a
+          # duplicate tag; bumping plugin.yml creates a new Release.
+          tag_name: v${{ steps.version.outputs.version }}
+          name: VocabularyTrainer v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          make_latest: true
+          overwrite_files: true
+          files: release/VocabularyTrainer-${{ steps.version.outputs.version }}.jar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

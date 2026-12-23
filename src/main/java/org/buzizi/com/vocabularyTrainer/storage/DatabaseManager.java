@@ -17,6 +17,7 @@ public final class DatabaseManager {
     private final VocabularyTrainer plugin;
     private HikariDataSource dataSource;
     private String table;
+    private String tablePrefix;
     private String type;
 
     public DatabaseManager(VocabularyTrainer plugin) {
@@ -26,8 +27,8 @@ public final class DatabaseManager {
     public void init() throws SQLException {
         FileConfiguration cfg = plugin.getConfig();
         type = cfg.getString("database.type", "sqlite").toLowerCase();
-        String prefix = cfg.getString("database.table-prefix", "vt_");
-        table = prefix + "player";
+        tablePrefix = cfg.getString("database.table-prefix", "vt_");
+        table = tablePrefix + "player";
         int poolSize = cfg.getInt("database.pool-size", 8);
 
         HikariConfig hc = new HikariConfig();
@@ -91,6 +92,7 @@ public final class DatabaseManager {
     }
 
     public String table() { return table; }
+    public String tablePrefix() { return tablePrefix; }
     public String type() { return type; }
 
     public void close() {

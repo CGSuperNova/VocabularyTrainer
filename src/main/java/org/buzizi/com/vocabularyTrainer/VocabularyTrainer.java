@@ -1,7 +1,9 @@
 package org.buzizi.com.vocabularyTrainer;
 
+import org.bstats.bukkit.Metrics;
+import org.bstats.charts.SimplePie;
+import org.bstats.charts.SingleLineChart;
 import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -13,13 +15,18 @@ import org.buzizi.com.vocabularyTrainer.reward.RewardConfig;
 import org.buzizi.com.vocabularyTrainer.reward.RewardService;
 import org.buzizi.com.vocabularyTrainer.storage.DatabaseManager;
 import org.buzizi.com.vocabularyTrainer.storage.PlayerRepository;
+import org.buzizi.com.vocabularyTrainer.storage.SeenWordRepository;
 import org.buzizi.com.vocabularyTrainer.study.SessionManager;
 import org.buzizi.com.vocabularyTrainer.ui.UIManager;
+import org.buzizi.com.vocabularyTrainer.util.LanguageDetector;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
+import org.buzizi.com.vocabularyTrainer.util.UpdateChecker;
 import org.buzizi.com.vocabularyTrainer.vocab.QuestionGenerator;
 import org.buzizi.com.vocabularyTrainer.vocab.VocabRepository;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -28,10 +35,16 @@ import java.util.UUID;
 
 /**
  * VocabularyTrainer - an in-game vocabulary trainer built on Paper Dialog API.
+ *
+ * All mutable state is instance-scoped and released in onDisable() so the
+ * plugin can be cleanly reloaded by PlugMan and similar tools.
  */
 public final class VocabularyTrainer extends JavaPlugin {
+    private static final int BSTATS_PLUGIN_ID = 36219;
+
     private DatabaseManager database;
     private PlayerRepository playerRepository;
+    private SeenWordRepository seenWords;
     private CheckInService checkIn;
     private VocabRepository vocab;
     private QuestionGenerator questionGenerator;
@@ -40,6 +53,10 @@ public final class VocabularyTrainer extends JavaPlugin {
     private RewardConfig rewardConfig;
     private RewardService rewards;
     private UIManager ui;
+    private LanguageManager language;
+    private UpdateChecker updateChecker;
+    private LanguageDetector languageDetector;
+    private Metrics metrics;
 
     private final Map<UUID, String> selectedBooks = new HashMap<>();
 
@@ -47,12 +64,17 @@ public final class VocabularyTrainer extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         saveResource("rewards.yml", false);
+        language = new LanguageManager(this);
+        language.reload();
 
         try {
             database = new DatabaseManager(this);
             database.init();
+            seenWords = new SeenWordRepository(database);
+            seenWords.init();
         } catch (Exception e) {
-            getLogger().severe("Failed to initialise database - disabling plugin: " + e.getMessage());
+            getLogger().severe(language.raw("log.db-failed",
+                    LanguageManager.map("reason", String.valueOf(e.getMessage()))));
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -60,7 +82,8 @@ public final class VocabularyTrainer extends JavaPlugin {
         checkIn = new CheckInService(this, playerRepository);
 
         vocab = new VocabRepository();
-        questionGenerator = new QuestionGenerator();
+        questionGenerator = new QuestionGenerator()
+                .fillerTemplate(language.raw("study.filler-meaning"));
         sessions = new SessionManager();
         ui = new UIManager(this);
 
@@ -69,12 +92,18 @@ public final class VocabularyTrainer extends JavaPlugin {
         rewards = new RewardService(this, rewardConfig, economy);
 
         if (!economy.isAvailable()) {
-            getLogger().warning("Vault economy not available - MONEY rewards will be skipped.");
+            getLogger().warning(language.raw("log.vault-unavailable"));
         }
 
         registerCommands();
         registerListeners();
+        setupMetrics();
         loadBooksAsync();
+
+        updateChecker = new UpdateChecker(this);
+        updateChecker.check();
+        languageDetector = new LanguageDetector(this);
+        languageDetector.detect();
     }
 
     private void registerCommands() {
@@ -89,6 +118,16 @@ public final class VocabularyTrainer extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new PlayerJoinListener(this), this);
     }
 
+    private void setupMetrics() {
+        try {
+            metrics = new Metrics(this, BSTATS_PLUGIN_ID);
+            metrics.addCustomChart(new SimplePie("language", () -> language.current()));
+            metrics.addCustomChart(new SingleLineChart("word_books", () -> vocab.bookIds().size()));
+        } catch (Exception e) {
+            getLogger().fine("bStats metrics could not be initialised: " + e.getMessage());
+        }
+    }
+
     private void loadBooksAsync() {
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             String dirSetting = getConfig().getString("books.directory", "vocabulary-books");
@@ -100,39 +139,73 @@ public final class VocabularyTrainer extends JavaPlugin {
             Set<String> extensions = new HashSet<>(getConfig().getStringList("books.files"));
             if (extensions.isEmpty()) extensions.add(".jsonl");
 
-            vocab.loadFromDirectory(dir, extensions, message ->
-                    Bukkit.getScheduler().runTask(this, () ->
-                            getLogger().info(stripColors(message))));
-            Bukkit.getScheduler().runTask(this, () ->
-                    getLogger().info("Loaded " + vocab.bookIds().size() + " word books."));
+            vocab.loadFromDirectory(dir, extensions, (key, params) ->
+                    Bukkit.getScheduler().runTask(this, () -> {
+                        if (isEnabled()) getLogger().info(stripTags(language.raw(key, params)));
+                    }));
+            Bukkit.getScheduler().runTask(this, () -> {
+                if (!isEnabled()) return;
+                getLogger().info(language.raw("log.books-loaded",
+                        LanguageManager.map("count", String.valueOf(vocab.bookIds().size()))));
+            });
+            // Lazy per-day cleanup of seen-word records (keep 7 days).
+            try {
+                seenWords.purgeBefore(LocalDate.now().minusDays(7).toString());
+            } catch (Exception e) {
+                getLogger().fine("Seen-word cleanup failed: " + e.getMessage());
+            }
         });
     }
 
-    private static String stripColors(String message) {
-        return message.replaceAll("&[0-9a-fk-or]", "");
+    private static String stripTags(String message) {
+        return message == null ? "" : message.replaceAll("<[^>]+>", "");
     }
 
     @Override
     public void onDisable() {
-        if (sessions != null) {
-            sessions.size();
+        // Full teardown for PlugMan / hot-reload compatibility.
+        Bukkit.getScheduler().cancelTasks(this);
+        org.bukkit.event.HandlerList.unregisterAll(this);
+        if (sessions != null) sessions.clear();
+        selectedBooks.clear();
+        if (metrics != null) {
+            try {
+                metrics.shutdown();
+            } catch (Exception ignored) {
+            }
+            metrics = null;
         }
         if (database != null) database.close();
+        database = null;
+        ui = null;
+        rewards = null;
+        rewardConfig = null;
+        economy = null;
+        sessions = null;
+        questionGenerator = null;
+        vocab = null;
+        checkIn = null;
+        seenWords = null;
+        playerRepository = null;
+        updateChecker = null;
+        languageDetector = null;
     }
 
     /**
-     * Reload config + rewards and reload books asynchronously.
+     * Reload config + rewards + language and reload books asynchronously.
      */
     public void reloadConfigs(CommandSender sender) {
         reloadConfig();
+        language.reload();
         rewardConfig = RewardConfig.load(this);
         rewards = new RewardService(this, rewardConfig, economy);
         loadBooksAsync();
-        sender.sendMessage(Messages.of("<green>[词汇训练] 配置已重载。</green>"));
+        sender.sendMessage(Messages.of(language.raw("command.reload-success")));
     }
 
+    /** Backwards-compatible message lookup (key from language file). */
     public String msg(String key) {
-        return getConfig().getString("messages." + key, "");
+        return language.raw(key);
     }
 
     public String selectedBook(UUID uuid) {
@@ -144,10 +217,13 @@ public final class VocabularyTrainer extends JavaPlugin {
 
     public void selectBook(UUID uuid, String bookId) {
         selectedBooks.put(uuid, bookId);
-        Bukkit.getScheduler().runTaskAsynchronously(this, () -> checkIn.setBook(uuid, bookId));
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            if (isEnabled()) checkIn.setBook(uuid, bookId);
+        });
     }
 
     // ---- Accessors used across packages ----
+    public LanguageManager lang() { return language; }
     public CheckInService checkIn() { return checkIn; }
     public VocabRepository vocab() { return vocab; }
     public QuestionGenerator questionGenerator() { return questionGenerator; }
@@ -156,4 +232,7 @@ public final class VocabularyTrainer extends JavaPlugin {
     public RewardService rewards() { return rewards; }
     public UIManager ui() { return ui; }
     public PlayerRepository playerRepository() { return playerRepository; }
+    public SeenWordRepository seenWords() { return seenWords; }
+    public UpdateChecker updateChecker() { return updateChecker; }
+    public LanguageDetector languageDetector() { return languageDetector; }
 }

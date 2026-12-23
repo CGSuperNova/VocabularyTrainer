@@ -34,4 +34,9 @@ public final class SessionManager {
     public int size() {
         return sessions.size();
     }
+
+    /** Clear all sessions (used on plugin disable / hot reload). */
+    public void clear() {
+        sessions.clear();
+    }
 }

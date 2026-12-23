@@ -6,9 +6,12 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import net.kyori.adventure.audience.Audience;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
 import org.buzizi.com.vocabularyTrainer.checkin.CheckInService;
+import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
+import org.buzizi.com.vocabularyTrainer.util.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -18,51 +21,57 @@ public final class MainMenuDialog {
     private MainMenuDialog() {}
 
     public static Dialog build(VocabularyTrainer plugin, UUID uuid, String playerName) {
+        LanguageManager lang = plugin.lang();
         CheckInService checkIn = plugin.checkIn();
         boolean done = checkIn.completedToday(uuid);
         int streak = checkIn.currentStreak(uuid);
         String book = plugin.selectedBook(uuid);
 
         List<DialogBody> body = new ArrayList<>();
-        body.add(DialogFactory.line("<bold><dark_aqua>词汇训练 VocabularyTrainer</dark_aqua></bold>"));
+        body.add(DialogFactory.line(lang.raw("menu.heading")));
         body.add(DialogFactory.line(" "));
         if (done) {
-            body.add(DialogFactory.line("<green>今日已打卡 - 连续 <gold>" + streak + "</gold> 天</green>"));
+            body.add(DialogFactory.line(lang.raw("menu.checked-in",
+                    LanguageManager.map("streak", String.valueOf(streak)))));
         } else {
-            body.add(DialogFactory.line("<yellow>今日尚未打卡 - 完成一次学习即可打卡</yellow>"));
-            body.add(DialogFactory.line("<gray>当前连续：<gold>" + streak + "</gold> 天</gray>"));
+            body.add(DialogFactory.line(lang.raw("menu.not-checked-in")));
+            body.add(DialogFactory.line(lang.raw("menu.current-streak",
+                    LanguageManager.map("streak", String.valueOf(streak)))));
         }
-        body.add(DialogFactory.line("<gray>当前词书：<white>" + book + "</white></gray>"));
+        body.add(DialogFactory.line(lang.raw("menu.current-book",
+                LanguageManager.map("book", book))));
         body.add(DialogFactory.line(" "));
 
         String learnLabel = done
-                ? "<gray>今日已完成（连续 " + streak + " 天）</gray>"
-                : "<green>开始学习</green>";
+                ? lang.raw("menu.learn-done-button", LanguageManager.map("streak", String.valueOf(streak)))
+                : lang.raw("menu.learn-button");
 
         List<ActionButton> actions = new ArrayList<>();
-        actions.add(DialogFactory.button(learnLabel, "完成一组题目并获得奖励",
+        actions.add(DialogFactory.button(learnLabel, lang.raw("menu.learn-tooltip"),
                 (view, audience) -> onLearn(plugin, audience, done)));
-        actions.add(DialogFactory.button("<aqua>选择词书</aqua>", "切换要学习的词书",
+        actions.add(DialogFactory.button(lang.raw("menu.select-book-button"),
+                lang.raw("menu.select-book-tooltip"),
                 (view, audience) -> plugin.ui().showBookList(audience)));
-        actions.add(DialogFactory.button("<light_purple>查看统计</light_purple>", "查看打卡与正确率",
+        actions.add(DialogFactory.button(lang.raw("menu.stats-button"),
+                lang.raw("menu.stats-tooltip"),
                 (view, audience) -> {
                     if (audience instanceof org.bukkit.entity.Player p) {
                         plugin.ui().showStats(p, uuid);
                     }
                 }));
-        actions.add(DialogFactory.closeButton("<gray>关闭</gray>"));
+        actions.add(DialogFactory.closeButton(lang.raw("common.close")));
 
-        return DialogFactory.multiAction(
-                "<dark_aqua>词汇训练 - 主菜单</dark_aqua>", body, actions);
+        return DialogFactory.multiAction(lang.raw("menu.title"), body, actions);
     }
 
     private static void onLearn(VocabularyTrainer plugin, Audience audience, boolean doneToday) {
         if (!(audience instanceof org.bukkit.entity.Player player)) return;
+        if (!plugin.isEnabled()) return;
         if (doneToday) {
             player.showDialog(DialogFactory.notice(
-                    "<dark_aqua>提示</dark_aqua>",
-                    DialogFactory.lines("<yellow>今日已完成打卡，明天再来吧！</yellow>"),
-                    DialogFactory.closeButton("<gray>关闭</gray>")));
+                    plugin.lang().raw("common.notice-title"),
+                    DialogFactory.lines(plugin.lang().raw("menu.already-checked-in")),
+                    DialogFactory.closeButton(plugin.lang().raw("common.close"))));
             return;
         }
         plugin.ui().startStudy(player, plugin.selectedBook(player.getUniqueId()));
