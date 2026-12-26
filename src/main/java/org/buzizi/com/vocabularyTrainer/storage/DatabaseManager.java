@@ -44,10 +44,11 @@ public final class DatabaseManager {
             String user = cfg.getString("database.mysql.username", "root");
             String pass = cfg.getString("database.mysql.password", "");
             boolean ssl = cfg.getBoolean("database.mysql.use-ssl", false);
-            // MySQL Connector/J works with MariaDB over the MySQL wire protocol.
-            hc.setDriverClassName("com.mysql.cj.jdbc.Driver");
-            hc.setJdbcUrl("jdbc:mysql://" + host + ":" + port + "/" + db
-                    + "?useSSL=" + ssl + "&allowPublicKeyRetrieval=true&autoReconnect=true");
+            // MariaDB Connector/J speaks both MariaDB and MySQL wire protocols.
+            // useSsl is the MariaDB driver's parameter name (case-insensitive).
+            hc.setDriverClassName("org.mariadb.jdbc.Driver");
+            hc.setJdbcUrl("jdbc:mariadb://" + host + ":" + port + "/" + db
+                    + "?useSsl=" + ssl + "&autoReconnect=true");
             hc.setUsername(user);
             hc.setPassword(pass);
             if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();

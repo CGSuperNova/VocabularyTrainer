@@ -42,7 +42,7 @@
 - **奖励系统**：支持 `MONEY`（Vault）、`COMMAND`、`EXP`、`PERMISSION` 四类奖励；完成奖励可按正确率系数缩放，每日首次完成才发放，连续天数达到 3 / 7 / 14 / 30 时触发阶梯奖励；可按词书分别配置不同的奖励。
 - **词库加载**：逐行流式解析 JSONL，兼容 KyleBing/english-vocabulary 的 `full` 与 `simple` 两种 schema；加载在异步线程完成。
 - **当日单词不重复**：同一玩家在同一本词书、同一天内，已出现过的单词不会在之后的会话中再次出现；跨天自动重置，过期记录定期清理。
-- **数据持久化**：HikariCP 连接池 + SQLite（默认）/ MySQL/MariaDB（可选），`vt_player` 表记录打卡、连续天数与答题统计，`vt_seen_word` 表记录当日已见单词。
+- **数据持久化**：HikariCP 连接池 + SQLite（默认）/ MySQL/MariaDB（可选，均使用内置的 MariaDB Connector/J 驱动），`vt_player` 表记录打卡、连续天数与答题统计，`vt_seen_word` 表记录当日已见单词。SQLite 原生库仅打包主流平台（Linux x86_64/aarch64、Linux-Musl x86_64、Windows x86_64、Mac aarch64），以减小体积；如需其他架构可在 `pom.xml` 的 shade 过滤规则中取消排除。
 - **多语言**：全部界面、命令与提示文本抽取到 `language/` 目录下的 `zh_CN.yml`（默认中文）与 `en_US.yml`（英文）；可通过 `config.yml` 的 `language` 或 `/vocab admin language` 切换；可选根据服务器 IP 所在地区提醒管理员切换合适语言。
 - **更新检测**：启动时异步检查 GitHub Releases 是否有新版本，失败时回退到 Modrinth；发现新版本时提醒控制台与在线管理员；可通过 `check-update` 开关。
 - **热加载兼容**：关闭时完整释放任务、监听器、数据库连接、会话与 bStats 指标，支持 PlugMan 等工具热重载。
@@ -206,7 +206,7 @@ A：不能。VaultAPI 为 `provided`，打包会导致类加载冲突。
 mvn clean package
 ```
 
-产物为 `target/VocabularyTrainer.jar`（已 shade 所需依赖，Gson、HikariCP 与 bStats 均已重定位）。仓库已配置 GitHub Actions（`.github/workflows/build-and-release.yml`）：每次推送到分支会自动以 JDK 21 + Maven 打包并发布对应版本的 Release。源码仓库：https://github.com/CGSuperNova/VocabularyTrainer.git
+产物为 `target/VocabularyTrainer.jar`（约 4.4 MB；已 shade 所需依赖，Gson、HikariCP 与 bStats 均已重定位；SQLite 原生库仅保留主流平台，MySQL/MariaDB 使用 MariaDB Connector/J）。仓库已配置 GitHub Actions（`.github/workflows/build-and-release.yml`）：每次推送到分支会自动以 JDK 21 + Maven 打包并发布对应版本的 Release。源码仓库：https://github.com/CGSuperNova/VocabularyTrainer.git
 
 代码结构：
 
@@ -266,7 +266,7 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 - **Rewards**: four types — `MONEY` (Vault), `COMMAND`, `EXP`, `PERMISSION`. Completion rewards may scale with accuracy and are granted only on the first completion of the day; milestone rewards trigger when the streak reaches exactly 3 / 7 / 14 / 30. Rewards can be configured separately per word book.
 - **Word book loading**: streaming JSONL line parsing, compatible with both the `full` and `simple` schemas of KyleBing/english-vocabulary; loading runs on an async thread.
 - **No same-day repeats**: within a word book, words a player has already seen today will not appear again in later sessions; the pool resets daily and old records are periodically purged.
-- **Persistence**: HikariCP connection pool with SQLite (default) / MySQL / MariaDB (optional); the `vt_player` table stores check-ins, streaks, and answer statistics, and `vt_seen_word` records words seen today.
+- **Persistence**: HikariCP connection pool with SQLite (default) / MySQL / MariaDB (optional — both use the bundled MariaDB Connector/J driver); the `vt_player` table stores check-ins, streaks, and answer statistics, and `vt_seen_word` records words seen today. Only mainstream SQLite native libraries are shaded (Linux x86_64/aarch64, Linux-Musl x86_64, Windows x86_64, Mac aarch64) to keep the JAR small; re-enable other architectures in the `pom.xml` shade filter if needed.
 - **Multi-language**: all screen, command, and prompt text lives in `language/zh_CN.yml` (default Chinese) and `language/en_US.yml`; switch via `config.yml` `language` or `/vocab admin language`, with an optional region-based suggestion to admins based on the server IP.
 - **Update checker**: asynchronously checks GitHub Releases on startup, falling back to Modrinth if GitHub is unreachable; notifies the console and online admins when a newer version is found; toggle with `check-update`.
 - **Hot-reload friendly**: releases tasks, listeners, database connections, sessions, and bStats metrics on disable so PlugMan and similar tools can reload it cleanly.
@@ -430,7 +430,7 @@ A: No. VaultAPI is `provided`; shading it causes classloader conflicts.
 mvn clean package
 ```
 
-The artifact is `target/VocabularyTrainer.jar` (required dependencies are shaded; Gson, HikariCP, and bStats are relocated). A GitHub Actions workflow (`.github/workflows/build-and-release.yml`) builds with JDK 21 + Maven and publishes a Release on every branch push. Source repository: https://github.com/CGSuperNova/VocabularyTrainer.git
+The artifact is `target/VocabularyTrainer.jar` (~4.4 MB; required dependencies are shaded; Gson, HikariCP, and bStats are relocated; only mainstream SQLite native libraries are included, and MySQL/MariaDB uses MariaDB Connector/J). A GitHub Actions workflow (`.github/workflows/build-and-release.yml`) builds with JDK 21 + Maven and publishes a Release on every branch push. Source repository: https://github.com/CGSuperNova/VocabularyTrainer.git
 
 Code structure:
 

@@ -41,7 +41,9 @@ checkin:
 
 # 存储 / Storage
 database:
-  type: sqlite            # 数据库类型 / database type: sqlite | mysql | mariadb
+  # 数据库类型（mysql 与 mariadb 均使用内置的 MariaDB Connector/J 驱动）
+  # Database type (both mysql and mariadb use the bundled MariaDB Connector/J driver)
+  type: sqlite            # sqlite | mysql | mariadb
   # SQLite 数据库文件名 / SQLite database file name
   sqlite-file: vocabulary.db
   # 表名前缀 / Table name prefix

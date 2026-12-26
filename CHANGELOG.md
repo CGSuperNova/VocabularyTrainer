@@ -10,6 +10,28 @@
 
 <!-- 尚未发布的变更记录在此。当前暂无已确认的待发布条目。 -->
 
+## [1.1.1] - 2026-12-26
+
+体积优化版本：裁剪 SQLite 原生库并以 MariaDB Connector/J 替代 MySQL Connector/J，在保持功能与使用体验不变的前提下将 JAR 从约 19 MB 降至约 4.4 MB。
+
+### Changed
+
+- **裁剪 SQLite 原生库**：在 `maven-shade-plugin` 中过滤 `org.xerial:sqlite-jdbc`，仅保留主流平台原生库（Linux x86_64 / aarch64、Linux-Musl x86_64、Windows x86_64、Mac aarch64），其余架构与系统（Android、FreeBSD、AIX、ppc64、riscv64 等）不再打包。
+- **替换数据库驱动**：以 `org.mariadb.jdbc:mariadb-java-client:3.5.11` 替代 `com.mysql:mysql-connector-j:9.2.0`；`DatabaseManager` 改用 `org.mariadb.jdbc.Driver` 与 `jdbc:mariadb://` URL。MariaDB Connector/J 同时兼容 MariaDB 与 MySQL 线协议，且无 Protobuf 等传递依赖。
+
+### Removed
+
+- 不再打包 MySQL Connector/J 及其 Protobuf 依赖，以及非主流平台的 SQLite 原生库。
+
+### Fixed
+
+- 数据库类型 `mysql` 与 `mariadb` 现统一由内置 MariaDB Connector/J 驱动处理，连接参数（`useSsl`、`autoReconnect`）与驱动匹配。
+
+### 升级注意事项
+
+- **部署架构**：若服务器运行在被裁剪掉的架构/系统上（如 Linux ARMv7、FreeBSD、Alpine aarch64 等），SQLite 将无法加载原生库；请在 `pom.xml` 的 `org.xerial:sqlite-jdbc` shade 过滤规则中取消对应平台的排除项后自行重新构建。
+- **MySQL/MariaDB 连接**：配置键 `database.mysql.*` 与 `database.type` 的 `mysql`/`mariadb` 取值保持不变，无需修改配置；底层驱动已切换为 MariaDB Connector/J，其 SSL 参数名为 `useSsl`（由插件自动映射 `database.mysql.use-ssl`）。
+
 ## [1.1.0] - 2026-12-23
 
 在 v1.0.0 基础上新增统计、更新检测、热加载、多语言深化与当日单词不重复等能力。
@@ -111,7 +133,8 @@
 - **数据库**：表名为 `vt_player`（默认前缀 `vt_`）；切换数据库类型时请自行迁移数据。
 
 <!-- 版本链接占位：仓库地址确认后补充
+[1.1.1]: <repository-url>/releases/tag/v1.1.1
 [1.1.0]: <repository-url>/releases/tag/v1.1.0
 [1.0.0]: <repository-url>/releases/tag/v1.0.0
-[Unreleased]: <repository-url>/compare/v1.1.0...HEAD
+[Unreleased]: <repository-url>/compare/v1.1.1...HEAD
 -->
