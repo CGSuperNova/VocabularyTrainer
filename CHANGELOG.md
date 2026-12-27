@@ -10,6 +10,29 @@
 
 <!-- 尚未发布的变更记录在此。当前暂无已确认的待发布条目。 -->
 
+## [1.1.2] - 2026-12-27
+
+兼容性修复：将最低支持版本调整为 Paper 1.21.7，使插件在 Paper 1.21.7–1.21.11 全系列核心上均可正常加载与运行。
+
+### Changed
+
+- `plugin.yml` 的 `api-version` 由 `1.21.11` 降为 `1.21.7`（Dialog 开发者 API 的最低引入版本）；`pom.xml` 的 `paper-api` 编译依赖同步对齐到 `1.21.7-R0.1-SNAPSHOT`，以最低支持版本为基线编译，避免误用高版本 API。
+
+### Fixed
+
+- 修复插件在 Paper 1.21.7–1.21.10 核心上因 `api-version: '1.21.11'` 被拒绝加载（`InvalidPluginException: Unsupported API version`）的问题。
+
+### 兼容性验证
+
+- 逐版本（1.21.7 / 1.21.8 / 1.21.9 / 1.21.10 / 1.21.11）编译全部 29 个源码文件，均通过。
+- 对比 5 个版本的 Dialog API 公开签名，完全一致。
+- 字节码级符号校验：1.21.11 编译产物引用的 86 个 Paper/Bukkit/Adventure API 方法在 1.21.7 中均存在且签名匹配。
+
+### 升级注意事项
+
+- 最低 Paper 版本正式降为 `1.21.7`（Dialog API 起点）；低于 1.21.7 的 Paper 或 Spigot/CraftBukkit 不支持。客户端需为 1.21.6+ 才能显示 Dialog。
+- 现有配置与数据库无需迁移，功能与 v1.1.1 完全一致。
+
 ## [1.1.1] - 2026-12-26
 
 体积优化版本：裁剪 SQLite 原生库并以 MariaDB Connector/J 替代 MySQL Connector/J，在保持功能与使用体验不变的前提下将 JAR 从约 19 MB 降至约 4.4 MB。
@@ -133,8 +156,9 @@
 - **数据库**：表名为 `vt_player`（默认前缀 `vt_`）；切换数据库类型时请自行迁移数据。
 
 <!-- 版本链接占位：仓库地址确认后补充
+[1.1.2]: <repository-url>/releases/tag/v1.1.2
 [1.1.1]: <repository-url>/releases/tag/v1.1.1
 [1.1.0]: <repository-url>/releases/tag/v1.1.0
 [1.0.0]: <repository-url>/releases/tag/v1.0.0
-[Unreleased]: <repository-url>/compare/v1.1.1...HEAD
+[Unreleased]: <repository-url>/compare/v1.1.2...HEAD
 -->

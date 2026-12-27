@@ -1,7 +1,7 @@
 name: VocabularyTrainer
-version: '1.1.1'
+version: '1.1.2'
 main: org.buzizi.com.vocabularyTrainer.VocabularyTrainer
-api-version: '1.21.11'
+api-version: '1.21.7'
 load: POSTWORLD
 author: buzizi
 description: In-game vocabulary trainer built on Paper Dialog API.

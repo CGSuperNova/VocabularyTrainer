@@ -30,10 +30,13 @@
     </repositories>
 
     <dependencies>
+        <!-- Compile against the minimum supported Paper version (1.21.7, where
+             the Dialog developer API was introduced) to guarantee forward
+             compatibility across 1.21.7+ without accidentally using newer APIs. -->
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>1.21.11-R0.1-SNAPSHOT</version>
+            <version>1.21.7-R0.1-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
         <!-- MUST be provided: shading VaultAPI causes classloader conflicts with the server's Vault -->

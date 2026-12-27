@@ -4,7 +4,7 @@
 
 [![GitHub release](https://img.shields.io/github/v/release/CGSuperNova/VocabularyTrainer)](https://github.com/CGSuperNova/VocabularyTrainer/releases)
 [![License](https://img.shields.io/github/license/CGSuperNova/VocabularyTrainer)](LICENSE)
-[![Paper API](https://img.shields.io/badge/Paper-1.21.11+-blue)](https://papermc.io/)
+[![Paper API](https://img.shields.io/badge/Paper-1.21.7+-blue)](https://papermc.io/)
 
 > 一个基于 Paper 原生 Dialog API 的 Minecraft 内嵌词汇训练插件：打开即学、学完即奖、坚持有累积。
 > A Minecraft in-game vocabulary trainer built on Paper's native Dialog API: learn on open, earn on finish, build a streak.
@@ -53,14 +53,14 @@
 
 | 依赖 | 版本 | 是否必需 | 说明 |
 | --- | --- | --- | --- |
-| Paper | 1.21.11 | 必需 | 使用 Dialog API；`api-version` 已锁定为 `1.21.11` |
-| Java | 21 | 必需 | 与 Paper 1.21.11 要求一致 |
+| Paper | 1.21.7+ | 必需 | 使用 Dialog API（Paper 自 1.21.7 提供开发者 API）；`api-version: '1.21.7'`，已在 1.21.7–1.21.11 上验证兼容 |
+| Java | 21 | 必需 | 与 Paper 1.21.7+ 要求一致 |
 | Vault | 1.7.1 API | 可选（软依赖） | `softdepend: [Vault]`；仅 `MONEY` 奖励需要，且还需已安装的经济后端（如 EssentialsX、CMI） |
 | 词库文件 | JSONL | 必需 | 需自行准备，见[安装](#安装) |
 
 > VaultAPI 在构建时为 `provided` 作用域，**不会**打包进 JAR，以避免与服务器上的 Vault 产生类加载冲突。
 >
-> 客户端需为支持 Dialog 的 Minecraft 版本（与 Paper 1.21.11 匹配）。
+> 客户端需为支持 Dialog 的 Minecraft 版本（1.21.6+，与 Paper 1.21.7+ 匹配）。
 
 ## 安装
 
@@ -277,14 +277,14 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 
 | Dependency | Version | Required | Notes |
 | --- | --- | --- | --- |
-| Paper | 1.21.11 | Yes | Uses the Dialog API; `api-version` is locked to `1.21.11` |
-| Java | 21 | Yes | Matches the Paper 1.21.11 requirement |
+| Paper | 1.21.7+ | Yes | Uses the Dialog API (Paper's developer API since 1.21.7); `api-version: '1.21.7'`, verified compatible across 1.21.7–1.21.11 |
+| Java | 21 | Yes | Matches the Paper 1.21.7+ requirement |
 | Vault | 1.7.1 API | Optional (soft dependency) | `softdepend: [Vault]`; needed only for `MONEY` rewards, and requires an economy backend (e.g. EssentialsX, CMI) |
 | Word book files | JSONL | Yes | Prepare them yourself; see [Installation](#installation) |
 
 > VaultAPI uses `provided` scope at build time and is **not** shaded into the JAR, avoiding classloader conflicts with the server's Vault.
 >
-> Clients must run a Minecraft version that supports Dialogs (matching Paper 1.21.11).
+> Clients must run a Minecraft version that supports Dialogs (1.21.6+, matching Paper 1.21.7+).
 
 ## Installation
 
