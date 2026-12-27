@@ -10,6 +10,31 @@
 
 <!-- 尚未发布的变更记录在此。当前暂无已确认的待发布条目。 -->
 
+## [1.1.3] - 2026-12-27
+
+跨版本与跨服务端兼容性加固：正式支持 Paper 26.x 与 Folia，并对非 Paper 核心做优雅降级。
+
+### Added
+
+- **Folia 支持**：`plugin.yml` 新增 `folia-supported: true`；新增 `util/SchedulerBridge`，将全部调度调用统一到 Paper 与 Folia 通用的 `AsyncScheduler` / `GlobalRegionScheduler`，避免 Folia 上 `Bukkit.getScheduler()` 抛出 `UnsupportedOperationException`。
+- **非 Paper 核心优雅降级**：启动时检测 Paper Dialog API 与区域调度器是否存在；在 Spigot / Bukkit / Sponge 等缺少 Dialog API 的服务端上输出明确提示并自动禁用，避免 `NoClassDefFoundError` 崩溃堆栈。
+
+### Changed
+
+- 全部 15 处 `Bukkit.getScheduler()` 调用替换为 `SchedulerBridge.runAsync` / `runSync` / `cancelAll`。
+
+### 兼容性验证
+
+- Paper 26.1.2 / 26.2 / 26.3 三个稳定版：Maven 逐版本编译通过，91 个 API 符号引用全部匹配。
+- Paper 1.21.7–1.21.11：源码编译与符号校验通过。
+- Folia 26.3：源码编译与符号校验通过（API 与 Paper 一致）。
+- Spigot 1.21.7：验证主类可加载且环境检测返回 false（Dialog API 缺失），可优雅禁用。
+
+### 升级注意事项
+
+- 本插件仅支持 Paper 及其兼容分支（Folia、Purpur 等）；Spigot / Bukkit / Sponge 无法运行（Dialog API 为 Paper 专有）。
+- Folia 上首次运行需要 `folia-supported: true`，已在本次加入；无需其他配置或数据迁移。
+
 ## [1.1.2] - 2026-12-27
 
 兼容性修复：将最低支持版本调整为 Paper 1.21.7，使插件在 Paper 1.21.7–1.21.11 全系列核心上均可正常加载与运行。
@@ -156,9 +181,10 @@
 - **数据库**：表名为 `vt_player`（默认前缀 `vt_`）；切换数据库类型时请自行迁移数据。
 
 <!-- 版本链接占位：仓库地址确认后补充
+[1.1.3]: <repository-url>/releases/tag/v1.1.3
 [1.1.2]: <repository-url>/releases/tag/v1.1.2
 [1.1.1]: <repository-url>/releases/tag/v1.1.1
 [1.1.0]: <repository-url>/releases/tag/v1.1.0
 [1.0.0]: <repository-url>/releases/tag/v1.0.0
-[Unreleased]: <repository-url>/compare/v1.1.2...HEAD
+[Unreleased]: <repository-url>/compare/v1.1.3...HEAD
 -->

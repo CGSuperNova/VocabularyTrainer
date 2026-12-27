@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import org.buzizi.com.vocabularyTrainer.util.SchedulerBridge;
 
 /**
  * Detects the server's egress IP region via public geolocation APIs and
@@ -69,7 +70,7 @@ public final class LanguageDetector {
         String message = plugin.lang().raw("language.suggest",
                 LanguageManager.map("lang", suggested, "code", suggested));
         pendingNotice = message;
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        SchedulerBridge.runSync(plugin, () -> {
             plugin.getLogger().info(plugin.lang().raw("language.console-suggest",
                     LanguageManager.map("lang", suggested, "code", suggested)));
             for (Player online : new ArrayList<>(Bukkit.getOnlinePlayers())) {

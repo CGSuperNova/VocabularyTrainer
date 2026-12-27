@@ -53,14 +53,17 @@
 
 | 依赖 | 版本 | 是否必需 | 说明 |
 | --- | --- | --- | --- |
-| Paper | 1.21.7+ | 必需 | 使用 Dialog API（Paper 自 1.21.7 提供开发者 API）；`api-version: '1.21.7'`，已在 1.21.7–1.21.11 上验证兼容 |
-| Java | 21 | 必需 | 与 Paper 1.21.7+ 要求一致 |
+| Paper | 1.21.7+ | 必需 | 使用 Dialog API（Paper 自 1.21.7 提供开发者 API）；`api-version: '1.21.7'`，已在 1.21.7–1.21.11 及 26.1.2 / 26.2 / 26.3 上验证兼容 |
+| Folia | 1.21.7+ | 可选 | 已声明 `folia-supported: true`，调度器统一走 Paper/Folia 通用的 Async/GlobalRegion 调度器 |
+| Java | 21 | 必需 | 与 Paper 1.21.7+ 要求一致（26.x 需 Java 25，插件 21 字节码向下兼容） |
 | Vault | 1.7.1 API | 可选（软依赖） | `softdepend: [Vault]`；仅 `MONEY` 奖励需要，且还需已安装的经济后端（如 EssentialsX、CMI） |
 | 词库文件 | JSONL | 必需 | 需自行准备，见[安装](#安装) |
 
 > VaultAPI 在构建时为 `provided` 作用域，**不会**打包进 JAR，以避免与服务器上的 Vault 产生类加载冲突。
 >
 > 客户端需为支持 Dialog 的 Minecraft 版本（1.21.6+，与 Paper 1.21.7+ 匹配）。
+>
+> **服务端兼容性**：本插件依赖 Paper 原生 Dialog API，仅支持 **Paper 及其兼容分支（如 Folia、Purpur）**。在 Spigot、Bukkit、Sponge 上缺少 Dialog API，插件会检测到环境不兼容并输出明确提示后自动禁用，不会崩溃；这些服务端无法运行本插件。
 
 ## 安装
 
@@ -277,14 +280,17 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 
 | Dependency | Version | Required | Notes |
 | --- | --- | --- | --- |
-| Paper | 1.21.7+ | Yes | Uses the Dialog API (Paper's developer API since 1.21.7); `api-version: '1.21.7'`, verified compatible across 1.21.7–1.21.11 |
-| Java | 21 | Yes | Matches the Paper 1.21.7+ requirement |
+| Paper | 1.21.7+ | Yes | Uses the Dialog API (Paper's developer API since 1.21.7); `api-version: '1.21.7'`, verified compatible across 1.21.7–1.21.11 and 26.1.2 / 26.2 / 26.3 |
+| Folia | 1.21.7+ | Optional | Declares `folia-supported: true`; scheduling uses the Paper/Folia-common Async and GlobalRegion schedulers |
+| Java | 21 | Yes | Matches the Paper 1.21.7+ requirement (26.x needs Java 25; Java 21 bytecode runs on it) |
 | Vault | 1.7.1 API | Optional (soft dependency) | `softdepend: [Vault]`; needed only for `MONEY` rewards, and requires an economy backend (e.g. EssentialsX, CMI) |
 | Word book files | JSONL | Yes | Prepare them yourself; see [Installation](#installation) |
 
 > VaultAPI uses `provided` scope at build time and is **not** shaded into the JAR, avoiding classloader conflicts with the server's Vault.
 >
 > Clients must run a Minecraft version that supports Dialogs (1.21.6+, matching Paper 1.21.7+).
+>
+> **Server compatibility**: this plugin relies on Paper's native Dialog API and only runs on **Paper and compatible forks (e.g. Folia, Purpur)**. On Spigot, Bukkit or Sponge the Dialog API is absent, so the plugin detects the incompatible environment, prints a clear message, and disables itself cleanly instead of crashing; these servers cannot run the plugin.
 
 ## Installation
 

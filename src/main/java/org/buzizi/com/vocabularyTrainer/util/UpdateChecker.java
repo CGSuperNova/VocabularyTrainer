@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import org.buzizi.com.vocabularyTrainer.util.SchedulerBridge;
 
 /**
  * Checks for plugin updates asynchronously: GitHub Releases first, falling
@@ -86,7 +87,7 @@ public final class UpdateChecker {
             String message = plugin.lang().raw("update.available",
                     LanguageManager.map("version", foundVersion, "current", current, "url", foundUrl));
             pendingNotice = message;
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            SchedulerBridge.runSync(plugin, () -> {
                 plugin.getLogger().warning(plugin.lang().raw("update.console-available",
                         LanguageManager.map("version", foundVersion, "current", current, "url", foundUrl)));
                 for (Player online : new ArrayList<>(Bukkit.getOnlinePlayers())) {

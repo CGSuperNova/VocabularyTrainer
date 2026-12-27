@@ -10,6 +10,7 @@ import org.buzizi.com.vocabularyTrainer.util.Messages;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.buzizi.com.vocabularyTrainer.util.SchedulerBridge;
 
 /**
  * Grants rewards. All Vault/command calls are executed on the main thread.
@@ -37,7 +38,7 @@ public final class RewardService {
         List<RewardConfig.Reward> completionRewards = config.completionFor(bookId);
         LanguageManager lang = plugin.lang();
 
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        SchedulerBridge.runSync(plugin, () -> {
             if (!plugin.isEnabled()) return;
             List<RewardConfig.Reward> toGrant = new ArrayList<>();
 

@@ -21,6 +21,7 @@ import org.buzizi.com.vocabularyTrainer.ui.UIManager;
 import org.buzizi.com.vocabularyTrainer.util.LanguageDetector;
 import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
+import org.buzizi.com.vocabularyTrainer.util.SchedulerBridge;
 import org.buzizi.com.vocabularyTrainer.util.UpdateChecker;
 import org.buzizi.com.vocabularyTrainer.vocab.QuestionGenerator;
 import org.buzizi.com.vocabularyTrainer.vocab.VocabRepository;
@@ -62,6 +63,16 @@ public final class VocabularyTrainer extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        // The entire UI is built on Paper's native Dialog API. On Spigot,
+        // Bukkit or Sponge those classes do not exist; fail gracefully with a
+        // clear message instead of crashing with NoClassDefFoundError.
+        if (!isPaperCompatible()) {
+            getLogger().severe("VocabularyTrainer requires a Paper-based server (Paper / Folia, 1.21.7+) "
+                    + "because it uses Paper's native Dialog API. Disabling.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         saveDefaultConfig();
         saveResource("rewards.yml", false);
         language = new LanguageManager(this);
@@ -129,7 +140,7 @@ public final class VocabularyTrainer extends JavaPlugin {
     }
 
     private void loadBooksAsync() {
-        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+        SchedulerBridge.runAsync(this, () -> {
             String dirSetting = getConfig().getString("books.directory", "vocabulary-books");
             // Absolute paths are used as-is; relative paths resolve against the server root.
             boolean absolute = dirSetting.startsWith("/") || dirSetting.matches("^[A-Za-z]:.*");
@@ -140,10 +151,10 @@ public final class VocabularyTrainer extends JavaPlugin {
             if (extensions.isEmpty()) extensions.add(".jsonl");
 
             vocab.loadFromDirectory(dir, extensions, (key, params) ->
-                    Bukkit.getScheduler().runTask(this, () -> {
+                    SchedulerBridge.runSync(this, () -> {
                         if (isEnabled()) getLogger().info(stripTags(language.raw(key, params)));
                     }));
-            Bukkit.getScheduler().runTask(this, () -> {
+            SchedulerBridge.runSync(this, () -> {
                 if (!isEnabled()) return;
                 getLogger().info(language.raw("log.books-loaded",
                         LanguageManager.map("count", String.valueOf(vocab.bookIds().size()))));
@@ -161,10 +172,27 @@ public final class VocabularyTrainer extends JavaPlugin {
         return message == null ? "" : message.replaceAll("<[^>]+>", "");
     }
 
+    /**
+     * Detect a Paper/Folia runtime by checking for the Dialog API and the
+     * region-threaded scheduler methods that Paper introduced and Folia
+     * requires. Uses only reflective class/string checks so this class itself
+     * loads cleanly on non-Paper servers.
+     */
+    private boolean isPaperCompatible() {
+        try {
+            Class.forName("io.papermc.paper.dialog.Dialog");
+            org.bukkit.Server.class.getMethod("getGlobalRegionScheduler");
+            org.bukkit.Server.class.getMethod("getAsyncScheduler");
+            return true;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return false;
+        }
+    }
+
     @Override
     public void onDisable() {
         // Full teardown for PlugMan / hot-reload compatibility.
-        Bukkit.getScheduler().cancelTasks(this);
+        if (isPaperCompatible()) SchedulerBridge.cancelAll(this);
         org.bukkit.event.HandlerList.unregisterAll(this);
         if (sessions != null) sessions.clear();
         selectedBooks.clear();
@@ -217,7 +245,7 @@ public final class VocabularyTrainer extends JavaPlugin {
 
     public void selectBook(UUID uuid, String bookId) {
         selectedBooks.put(uuid, bookId);
-        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+        SchedulerBridge.runAsync(this, () -> {
             if (isEnabled()) checkIn.setBook(uuid, bookId);
         });
     }

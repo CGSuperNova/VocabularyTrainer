@@ -3,7 +3,6 @@ package org.buzizi.com.vocabularyTrainer.ui;
 import io.papermc.paper.dialog.Dialog;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
 import org.buzizi.com.vocabularyTrainer.checkin.CheckInService;
@@ -17,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.buzizi.com.vocabularyTrainer.util.SchedulerBridge;
 
 /**
  * High-level UI operations. All dialogs are created on demand and shown via
@@ -69,7 +69,7 @@ public final class UIManager {
         UUID uuid = player.getUniqueId();
         String date = CheckInService.today();
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        SchedulerBridge.runAsync(plugin, () -> {
             Set<String> seen;
             try {
                 seen = plugin.seenWords().seenHashes(uuid, bookId, date);
@@ -81,7 +81,7 @@ public final class UIManager {
                     .fillerTemplate(plugin.lang().raw("study.filler-meaning"))
                     .generate(book, count, seen);
             if (questions.isEmpty()) {
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                SchedulerBridge.runSync(plugin, () -> {
                     if (plugin.isEnabled() && player.isOnline()) {
                         player.sendMessage(Messages.of(plugin.lang().raw("command.no-new-words")));
                     }
@@ -96,7 +96,7 @@ public final class UIManager {
                 plugin.getLogger().fine("Failed to record seen words: " + e.getMessage());
             }
 
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            SchedulerBridge.runSync(plugin, () -> {
                 if (!plugin.isEnabled() || !player.isOnline()) return;
                 plugin.selectBook(uuid, bookId);
                 StudySession session = new StudySession(uuid, bookId, questions);
@@ -121,11 +121,11 @@ public final class UIManager {
         final int total = session.total();
         final float accuracy = session.accuracy();
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        SchedulerBridge.runAsync(plugin, () -> {
             var result = plugin.checkIn().checkIn(uuid, playerName, bookId);
             plugin.checkIn().recordAnswers(uuid, correct, total);
 
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            SchedulerBridge.runSync(plugin, () -> {
                 if (!plugin.isEnabled() || !player.isOnline()) return;
                 plugin.sessions().remove(uuid);
                 List<String> rewards = plugin.rewards().grant(
