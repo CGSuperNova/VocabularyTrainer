@@ -10,6 +10,30 @@
 
 <!-- 尚未发布的变更记录在此。当前暂无已确认的待发布条目。 -->
 
+## [1.1.4] - 2026-12-28
+
+新增打卡词数自由选择，并让完成奖励按实际打卡词数调整。
+
+### Added
+
+- **打卡词数选择**：开始学习前弹出词数选择 Dialog（`singleOption` 下拉列表），可在 **5–200** 之间以 **5** 为步长自由选择本次打卡词数（共 40 个可选值）；`/vocab learn [book] [words]` 也可直接指定词数，非法值会收到范围提示。
+- **词数偏好持久化**：玩家选择会记录到 `vt_player` 表的新列 `word_count`（旧数据库启动时自动 `ALTER TABLE` 补列），主菜单显示当前打卡词数，下次选择弹窗默认选中上次的值；未选择过时回退到 `books.questions-per-session` 并自动取整到 5–200 网格。
+- **奖励按词数缩放**：`rewards.yml` 的 `completion` 新增 `count-scaling`（默认 `true`）与 `base-count`（默认 `10`）；完成奖励的 `MONEY`/`EXP` 按「实际完成词数 ÷ `base-count`」缩放，并与正确率系数叠乘。`COMMAND` 奖励新增 `%count%` 占位符（本次实际完成词数）；阶梯奖励仍只按正确率缩放。
+- **结果摘要实际化**：结果 Dialog 的奖励摘要改为显示缩放后的实际金额，与实际发放保持一致（同时去掉金币金额多余的 `.0` 尾数）。
+
+### Changed
+
+- **新增界面**：`ui/WordCountDialog` 词数选择界面；`UIManager` 新增 `promptStudy` 与带词数参数的 `startStudy(player, bookId, count)`，`finishStudy` 将本次实际完成词数传给奖励服务。
+- 主菜单新增当前打卡词数显示；「开始学习」与 `/vocab learn` 均先进入词数选择界面。
+- `books.questions-per-session` 语义调整为「未选择过词数时的默认值」，有效值按 5–200、步长 5 取整。
+- 语言文件（`zh_CN` / `en_US`）新增词数选择相关文案与非法词数提示，占位符保持一致。
+
+### 升级注意事项
+
+- **数据库**：`vt_player` 表会自动补加 `word_count` 列（SQLite / MySQL / MariaDB 均执行 `ALTER TABLE`，列已存在时静默忽略），无需手动迁移。
+- **奖励默认变化**：已有服务器的 `rewards.yml` 若未包含新键，`completion.count-scaling` 默认按 `true`、`base-count` 默认按 `books.questions-per-session`（默认 10）生效；如希望保持旧的固定奖励，请在 `rewards.yml` 中显式设置 `completion.count-scaling: false`。
+- **语言文件**：已有 `language/*.yml` 不会被覆盖，新增文案会由内置默认值自动补齐；如需自定义可自行编辑对应语言文件后执行 `/vocab admin reload`。
+
 ## [1.1.3] - 2026-12-27
 
 跨版本与跨服务端兼容性加固：正式支持 Paper 26.x 与 Folia，并对非 Paper 核心做优雅降级。
@@ -181,10 +205,11 @@
 - **数据库**：表名为 `vt_player`（默认前缀 `vt_`）；切换数据库类型时请自行迁移数据。
 
 <!-- 版本链接占位：仓库地址确认后补充
+[1.1.4]: <repository-url>/releases/tag/v1.1.4
 [1.1.3]: <repository-url>/releases/tag/v1.1.3
 [1.1.2]: <repository-url>/releases/tag/v1.1.2
 [1.1.1]: <repository-url>/releases/tag/v1.1.1
 [1.1.0]: <repository-url>/releases/tag/v1.1.0
 [1.0.0]: <repository-url>/releases/tag/v1.0.0
-[Unreleased]: <repository-url>/compare/v1.1.3...HEAD
+[Unreleased]: <repository-url>/compare/v1.1.4...HEAD
 -->

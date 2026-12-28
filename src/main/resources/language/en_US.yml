@@ -15,7 +15,7 @@ common:
 command:
   player-only: '<red>This command can only be executed by a player.</red>'
   no-permission: '<red>You do not have permission to do that.</red>'
-  usage: '<gray>Usage: /vocab, /vocab learn [book], /vocab status, /vocab admin ...</gray>'
+  usage: '<gray>Usage: /vocab, /vocab learn [book] [words], /vocab status, /vocab admin ...</gray>'
   admin-usage: '<gray>Usage: /vocab admin book list | /vocab admin reload | /vocab admin language <zh_CN|en_US></gray>'
   admin-unknown: '<gray>Unknown subcommand.</gray>'
   no-books: '<red>No word books loaded. Place JSONL files in the books directory first.</red>'
@@ -23,6 +23,7 @@ command:
   book-list-header: '<aqua>Available word books:</aqua>'
   book-list-entry: '<white>- {book} <gray>({count} entries)</gray></white>'
   study-start: '<green>Started studying "{book}", {count} questions.</green>'
+  invalid-count: '<red>Word count must be between {min} and {max} in steps of {step}.</red>'
   reload-success: '<green>[VocabTrainer] Configuration reloaded.</green>'
   book-selected: '<green>[VocabTrainer] Selected word book: <yellow>{book}</yellow></green>'
   language-usage: '<gray>Usage: /vocab admin language <zh_CN|en_US></gray>'
@@ -38,6 +39,7 @@ menu:
   not-checked-in: '<yellow>Not checked in yet - finish one session to check in</yellow>'
   current-streak: '<gray>Current streak: <gold>{streak}</gold> days</gray>'
   current-book: '<gray>Current book: <white>{book}</white></gray>'
+  word-count: '<gray>Words per check-in: <white>{count}</white> (adjust when starting)</gray>'
   learn-button: '<green>Start Learning</green>'
   learn-done-button: '<gray>Completed today ({streak} day streak)</gray>'
   learn-tooltip: 'Complete a set of questions and earn rewards'
@@ -46,6 +48,19 @@ menu:
   select-book-tooltip: 'Switch the word book to study'
   stats-button: '<light_purple>View Stats</light_purple>'
   stats-tooltip: 'View check-ins and accuracy'
+
+# Word count selection
+word-count:
+  title: '<dark_aqua>VocabTrainer - Word Count</dark_aqua>'
+  heading: '<bold><dark_aqua>Choose Today''s Word Count</dark_aqua></bold>'
+  book: '<gray>Current book: <white>{book}</white></gray>'
+  description: '<gray>Range: <white>{min}–{max}</white> words, step {step}.</gray>'
+  current: '<gray>Current selection: <yellow>{count}</yellow> words</gray>'
+  label: '<aqua>Word count</aqua>'
+  option: '{count} words'
+  reward-note: '<gray>Rewards scale with the actual word count (base {base} words).</gray>'
+  confirm: '<green>Start Learning</green>'
+  confirm-tooltip: 'Start this session with the selected word count'
 
 # Study dialog
 study:

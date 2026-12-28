@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
 import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
+import org.buzizi.com.vocabularyTrainer.util.WordCount;
 import org.buzizi.com.vocabularyTrainer.vocab.VocabBook;
 
 import java.util.ArrayList;
@@ -43,7 +44,19 @@ public final class VocabCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase()) {
             case "learn" -> {
                 String book = args.length >= 2 ? args[1] : plugin.selectedBook(player.getUniqueId());
-                plugin.ui().startStudy(player, book);
+                if (args.length >= 3) {
+                    Integer count = parseWordCount(args[2]);
+                    if (count == null) {
+                        player.sendMessage(Messages.of(lang.raw("command.invalid-count",
+                                LanguageManager.map("min", String.valueOf(WordCount.MIN),
+                                        "max", String.valueOf(WordCount.MAX),
+                                        "step", String.valueOf(WordCount.STEP)))));
+                        return true;
+                    }
+                    plugin.ui().startStudy(player, book, count);
+                } else {
+                    plugin.ui().promptStudy(player, book);
+                }
             }
             case "status" -> {
                 if (!player.hasPermission("vocab.status")) {
@@ -56,6 +69,15 @@ public final class VocabCommand implements CommandExecutor, TabCompleter {
             default -> player.sendMessage(Messages.of(lang.raw("command.usage")));
         }
         return true;
+    }
+
+    private static Integer parseWordCount(String raw) {
+        try {
+            int value = Integer.parseInt(raw);
+            return WordCount.isValid(value) ? value : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private void handleAdmin(Player player, String[] args) {
@@ -112,6 +134,8 @@ public final class VocabCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("vocab.admin")) out.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("learn")) {
             out.addAll(plugin.vocab().bookIds());
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("learn")) {
+            for (int n : WordCount.options()) out.add(String.valueOf(n));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("admin")
                 && sender.hasPermission("vocab.admin")) {
             out.add("book");

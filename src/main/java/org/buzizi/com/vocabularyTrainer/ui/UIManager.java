@@ -9,6 +9,7 @@ import org.buzizi.com.vocabularyTrainer.checkin.CheckInService;
 import org.buzizi.com.vocabularyTrainer.study.StudySession;
 import org.buzizi.com.vocabularyTrainer.util.LanguageManager;
 import org.buzizi.com.vocabularyTrainer.util.Messages;
+import org.buzizi.com.vocabularyTrainer.util.WordCount;
 import org.buzizi.com.vocabularyTrainer.vocab.Question;
 import org.buzizi.com.vocabularyTrainer.vocab.VocabBook;
 
@@ -55,21 +56,41 @@ public final class UIManager {
     }
 
     /**
-     * Start a study session. Seen-word lookup and question generation happen
-     * off the main thread; the session and dialog are created back on main.
+     * Ask the player how many words to check in today (5–200, step 5) before
+     * starting a session. Used by the main menu and /vocab learn.
      */
-    public void startStudy(Player player, String bookId) {
+    public void promptStudy(Player player, String bookId) {
         VocabBook book = plugin.vocab().get(bookId);
         if (book == null) {
             player.sendMessage(Messages.of(plugin.lang().raw("command.book-not-found",
                     LanguageManager.map("book", bookId))));
             return;
         }
-        int count = Math.max(1, plugin.getConfig().getInt("books.questions-per-session", 10));
+        player.showDialog(WordCountDialog.build(plugin, player.getUniqueId(), bookId));
+    }
+
+    /**
+     * Start a study session with an explicit word count. Seen-word lookup and
+     * question generation happen off the main thread; the session and dialog
+     * are created back on main.
+     */
+    public void startStudy(Player player, String bookId, int requestedCount) {
+        VocabBook book = plugin.vocab().get(bookId);
+        if (book == null) {
+            player.sendMessage(Messages.of(plugin.lang().raw("command.book-not-found",
+                    LanguageManager.map("book", bookId))));
+            return;
+        }
+        int count = WordCount.normalize(requestedCount);
         UUID uuid = player.getUniqueId();
         String date = CheckInService.today();
 
         SchedulerBridge.runAsync(plugin, () -> {
+            try {
+                plugin.checkIn().setPreferredWordCount(uuid, count);
+            } catch (Exception e) {
+                plugin.getLogger().fine("Failed to save word count preference: " + e.getMessage());
+            }
             Set<String> seen;
             try {
                 seen = plugin.seenWords().seenHashes(uuid, bookId, date);
@@ -129,7 +150,7 @@ public final class UIManager {
                 if (!plugin.isEnabled() || !player.isOnline()) return;
                 plugin.sessions().remove(uuid);
                 List<String> rewards = plugin.rewards().grant(
-                        player, accuracy, result.firstToday(), result.streak(), bookId);
+                        player, accuracy, result.firstToday(), result.streak(), bookId, total);
 
                 boolean doneToday = plugin.checkIn().completedToday(uuid);
                 int streak = plugin.checkIn().currentStreak(uuid);

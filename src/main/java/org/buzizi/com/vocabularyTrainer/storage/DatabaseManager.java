@@ -80,10 +80,19 @@ public final class DatabaseManager {
                 + "total_checkins INT NOT NULL DEFAULT 0,"
                 + "total_sessions INT NOT NULL DEFAULT 0,"
                 + "correct_answers INT NOT NULL DEFAULT 0,"
-                + "total_answers INT NOT NULL DEFAULT 0"
+                + "total_answers INT NOT NULL DEFAULT 0,"
+                + "word_count INT NOT NULL DEFAULT 0"
                 + ")";
         try (Connection c = getConnection(); Statement s = c.createStatement()) {
             s.execute(sql);
+            // Migration for databases created before v1.1.4. The column may
+            // already exist (new tables include it), so a failure is expected
+            // and safe to ignore on both SQLite and MySQL/MariaDB.
+            try {
+                s.execute("ALTER TABLE " + table + " ADD COLUMN word_count INT NOT NULL DEFAULT 0");
+            } catch (SQLException ignored) {
+                // Column already present.
+            }
         }
     }
 

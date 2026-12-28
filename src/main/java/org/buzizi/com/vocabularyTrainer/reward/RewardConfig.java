@@ -43,24 +43,33 @@ public final class RewardConfig {
     private final boolean enabled;
     private final boolean accuracyMultiplier;
     private final boolean dailyFirstOnly;
+    private final boolean countScaling;
+    private final int baseCount;
     private final List<Reward> completion = new ArrayList<>();
     private final Map<Integer, List<Reward>> milestones = new LinkedHashMap<>();
     private final Map<String, BookOverrides> books = new LinkedHashMap<>();
 
-    private RewardConfig(boolean enabled, boolean accuracyMultiplier, boolean dailyFirstOnly) {
+    private RewardConfig(boolean enabled, boolean accuracyMultiplier, boolean dailyFirstOnly,
+                         boolean countScaling, int baseCount) {
         this.enabled = enabled;
         this.accuracyMultiplier = accuracyMultiplier;
         this.dailyFirstOnly = dailyFirstOnly;
+        this.countScaling = countScaling;
+        this.baseCount = Math.max(1, baseCount);
     }
 
     public static RewardConfig load(VocabularyTrainer plugin) {
         File file = new File(plugin.getDataFolder(), "rewards.yml");
         if (!file.exists()) plugin.saveResource("rewards.yml", false);
         YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        int defaultBase = plugin.getConfig().getInt("books.questions-per-session", 10);
+        if (defaultBase <= 0) defaultBase = 10;
         RewardConfig result = new RewardConfig(
                 cfg.getBoolean("enabled", true),
                 cfg.getBoolean("completion.accuracy-multiplier", true),
-                cfg.getBoolean("daily-first-only", true));
+                cfg.getBoolean("daily-first-only", true),
+                cfg.getBoolean("completion.count-scaling", true),
+                cfg.getInt("completion.base-count", defaultBase));
 
         result.completion.addAll(parseList(cfg.getConfigurationSection("completion.rewards")));
         result.milestones.putAll(parseMilestones(cfg.getConfigurationSection("streak-milestones")));
@@ -123,6 +132,10 @@ public final class RewardConfig {
     public boolean enabled() { return enabled; }
     public boolean accuracyMultiplier() { return accuracyMultiplier; }
     public boolean dailyFirstOnly() { return dailyFirstOnly; }
+    /** Whether MONEY/EXP completion rewards scale with the actual word count. */
+    public boolean countScaling() { return countScaling; }
+    /** Reference word count the configured reward amounts correspond to. */
+    public int baseCount() { return baseCount; }
 
     /**
      * Completion rewards for a book. Falls back to the global list when the

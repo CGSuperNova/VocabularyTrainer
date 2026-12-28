@@ -3,6 +3,7 @@ package org.buzizi.com.vocabularyTrainer.checkin;
 import org.buzizi.com.vocabularyTrainer.VocabularyTrainer;
 import org.buzizi.com.vocabularyTrainer.storage.PlayerData;
 import org.buzizi.com.vocabularyTrainer.storage.PlayerRepository;
+import org.buzizi.com.vocabularyTrainer.util.WordCount;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -138,6 +139,28 @@ public final class CheckInService {
             repo.save(d);
         } catch (SQLException e) {
             plugin.getLogger().warning("Failed to save book selection for " + uuid + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * The player's preferred daily word count, clamped to the selectable
+     * 5–200 / step 5 grid. Falls back to {@code books.questions-per-session}
+     * when the player has not chosen one yet.
+     */
+    public int preferredWordCount(UUID uuid) {
+        int stored = data(uuid).wordCount();
+        if (stored > 0) return WordCount.normalize(stored);
+        int configured = plugin.getConfig().getInt("books.questions-per-session", WordCount.DEFAULT);
+        return WordCount.normalizeDefault(configured);
+    }
+
+    public void setPreferredWordCount(UUID uuid, int count) {
+        PlayerData d = data(uuid);
+        d.wordCount(WordCount.normalize(count));
+        try {
+            repo.save(d);
+        } catch (SQLException e) {
+            plugin.getLogger().warning("Failed to save word count preference for " + uuid + ": " + e.getMessage());
         }
     }
 }

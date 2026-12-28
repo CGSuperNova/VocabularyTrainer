@@ -1,5 +1,5 @@
 name: VocabularyTrainer
-version: '1.1.3'
+version: '1.1.4'
 main: org.buzizi.com.vocabularyTrainer.VocabularyTrainer
 api-version: '1.21.7'
 load: POSTWORLD
@@ -11,7 +11,7 @@ softdepend: [Vault]
 commands:
   vocab:
     description: Open the vocabulary trainer menu
-    usage: /vocab [learn [book]] [status] [admin ...]
+    usage: /vocab [learn [book] [words]] [status] [admin ...]
     aliases: [vt, vocabulary]
 
 permissions:

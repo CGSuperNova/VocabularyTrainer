@@ -38,11 +38,11 @@
 
 - **Dialog 驱动的全部界面**：主菜单、词书列表、答题、结果、统计均为原生 Dialog，无 Inventory GUI。
 - **四选一答题**：每题以四个独立按钮呈现四个中文释义，直接点击作答；界面实时显示当前进度（第几题/共几题）、已答题数、正确率与上一题对错；干扰项从同词性且释义长度相近的候选池中随机抽取，避免「最长/最短即正确答案」的视觉泄露。
-- **打卡与连续天数**：完成一组会话即打卡；跨天判定在打开菜单、开始学习、完成会话时动态计算，不依赖午夜定时任务；支持漏签中断与宽限天数配置。
-- **奖励系统**：支持 `MONEY`（Vault）、`COMMAND`、`EXP`、`PERMISSION` 四类奖励；完成奖励可按正确率系数缩放，每日首次完成才发放，连续天数达到 3 / 7 / 14 / 30 时触发阶梯奖励；可按词书分别配置不同的奖励。
+- **打卡与连续天数**：完成一组会话即打卡；开始学习前可自由选择本次打卡词数（5–200，步长 5，默认值取 `books.questions-per-session` 并自动取整），选择会按玩家持久化；跨天判定在打开菜单、开始学习、完成会话时动态计算，不依赖午夜定时任务；支持漏签中断与宽限天数配置。
+- **奖励系统**：支持 `MONEY`（Vault）、`COMMAND`、`EXP`、`PERMISSION` 四类奖励；完成奖励可按正确率系数缩放、并可按下述词数比例缩放（基准词数可配置，`COMMAND` 支持 `%count%` 占位符替换为本次实际打卡词数），每日首次完成才发放，连续天数达到 3 / 7 / 14 / 30 时触发阶梯奖励；可按词书分别配置不同的奖励。
 - **词库加载**：逐行流式解析 JSONL，兼容 KyleBing/english-vocabulary 的 `full` 与 `simple` 两种 schema；加载在异步线程完成。
 - **当日单词不重复**：同一玩家在同一本词书、同一天内，已出现过的单词不会在之后的会话中再次出现；跨天自动重置，过期记录定期清理。
-- **数据持久化**：HikariCP 连接池 + SQLite（默认）/ MySQL/MariaDB（可选，均使用内置的 MariaDB Connector/J 驱动），`vt_player` 表记录打卡、连续天数与答题统计，`vt_seen_word` 表记录当日已见单词。SQLite 原生库仅打包主流平台（Linux x86_64/aarch64、Linux-Musl x86_64、Windows x86_64、Mac aarch64），以减小体积；如需其他架构可在 `pom.xml` 的 shade 过滤规则中取消排除。
+- **数据持久化**：HikariCP 连接池 + SQLite（默认）/ MySQL/MariaDB（可选，均使用内置的 MariaDB Connector/J 驱动），`vt_player` 表记录打卡、连续天数、答题统计与玩家选择的打卡词数（`word_count` 列，旧数据库启动时自动补列），`vt_seen_word` 表记录当日已见单词。SQLite 原生库仅打包主流平台（Linux x86_64/aarch64、Linux-Musl x86_64、Windows x86_64、Mac aarch64），以减小体积；如需其他架构可在 `pom.xml` 的 shade 过滤规则中取消排除。
 - **多语言**：全部界面、命令与提示文本抽取到 `language/` 目录下的 `zh_CN.yml`（默认中文）与 `en_US.yml`（英文）；可通过 `config.yml` 的 `language` 或 `/vocab admin language` 切换；可选根据服务器 IP 所在地区提醒管理员切换合适语言。
 - **更新检测**：启动时异步检查 GitHub Releases 是否有新版本，失败时回退到 Modrinth；发现新版本时提醒控制台与在线管理员；可通过 `check-update` 开关。
 - **热加载兼容**：关闭时完整释放任务、监听器、数据库连接、会话与 bStats 指标，支持 PlugMan 等工具热重载。
@@ -89,7 +89,7 @@
 | `books.directory` | `vocabulary-books` | 词库目录；相对路径基于服务器根目录，绝对路径按原样使用 |
 | `books.files` | `[jsonl]` | 加载的文件扩展名后缀 |
 | `books.default` | `四级` | 未指定词书时使用的默认词书 id |
-| `books.questions-per-session` | `10` | 每会话题数；小于 1 时按 1 处理 |
+| `books.questions-per-session` | `10` | 玩家尚未选择过打卡词数时的默认值；实际可选范围为 5–200、步长 5，该值会被取整到范围内 |
 | `checkin.break-on-missed-day` | `true` | 漏签是否中断连续天数 |
 | `checkin.grace-days` | `0` | 漏签宽限天数，`0` 为严格模式 |
 | `database.type` | `sqlite` | 可选 `sqlite` / `mysql` / `mariadb` |
@@ -115,6 +115,8 @@
 | --- | --- | --- |
 | `enabled` | `true` | 是否启用奖励 |
 | `completion.accuracy-multiplier` | `true` | `MONEY`/`EXP` 奖励按正确率（0–1）缩放 |
+| `completion.count-scaling` | `true` | 完成奖励的 `MONEY`/`EXP` 按本次实际打卡词数比例缩放（实际词数 ÷ `base-count`）；阶梯奖励不受词数影响 |
+| `completion.base-count` | `10` | 词数基准：`completion.rewards` 中的金额按该词数设定；实际发放 = 金额 × 实际词数 ÷ 基准 |
 | `completion.rewards` | 见文件 | 完成会话奖励列表 |
 | `daily-first-only` | `true` | 每日仅首次完成发放完成奖励，重复会话不重复发放 |
 | `streak-milestones` | `3/7/14/30` | 连续天数恰好达到该值时发放的阶梯奖励 |
@@ -125,13 +127,15 @@
 
 ```yaml
 - type: MONEY        # MONEY | COMMAND | EXP | PERMISSION
-  amount: 100        # MONEY / EXP 使用
-  command: 'give %player% diamond 1'   # COMMAND 使用，支持 %player% / %uuid%
+  amount: 100        # MONEY / EXP 使用（按基准词数设定）
+  command: 'give %player% diamond 1'   # COMMAND 使用，支持 %player% / %uuid% / %count%
   permission: vocab.reward.daily       # PERMISSION 使用
 ```
 
 > `COMMAND` 奖励由控制台执行，物品奖励请通过 `give` 命令实现。当前实现**不支持** `ITEM` 类型。
+> `%count%` 会替换为本次实际完成的词数（例如选 200 词但词书只剩 150 词时为 150）。
 > `PERMISSION` 奖励通过临时权限附件授予，服务器重启或插件卸载后失效。
+> 奖励会叠加缩放：完成奖励实际数值 = 配置金额 × 正确率系数（若启用）× 实际词数 ÷ `base-count`（若启用）；阶梯奖励仍只按正确率缩放。
 
 按词书分别配置奖励（键为词书 id，即去掉扩展名的 JSONL 文件名，如 `四级.jsonl` 对应 `四级`）：
 
@@ -162,7 +166,7 @@ books:
 | 命令 | 权限 | 说明 |
 | --- | --- | --- |
 | `/vocab`（别名 `/vt`、`/vocabulary`） | `vocab.use`（默认允许） | 打开主菜单 Dialog |
-| `/vocab learn [book]` | `vocab.use` | 直接开始学习；省略 `book` 时使用当前选择的词书或 `books.default` |
+| `/vocab learn [book] [words]` | `vocab.use` | 开始学习；省略 `book` 时使用当前选择的词书或 `books.default`；省略 `words` 时弹出打卡词数选择框，指定 `words` 时直接按该词数开始（5–200，步长 5） |
 | `/vocab status` | `vocab.status`（默认允许） | 查看统计 Dialog |
 | `/vocab admin book list` | `vocab.admin`（默认 OP） | 在聊天栏列出已加载词书及词条数 |
 | `/vocab admin reload` | `vocab.admin` | 重载配置、语言文件、奖励配置与词库 |
@@ -174,9 +178,9 @@ books:
 
 1. 输入 `/vocab` 打开主菜单，可看到今日打卡状态、当前连续天数与当前词书。
 2. （可选）点击「选择词书」切换词书；点击「查看统计」查看累计数据。
-3. 点击「开始学习」（或使用 `/vocab learn [book]`）进入答题。
+3. 点击「开始学习」（或使用 `/vocab learn [book]`）后进入打卡词数选择界面：下拉列表提供 5–200（步长 5）的词数选项，确认后按所选词数开始答题；也可用 `/vocab learn [book] [words]` 直接指定词数。
 4. 每题显示英文单词、音标（若有）与例句（若有），下方以四个独立按钮呈现中文释义，点击其中一个即作答。
-5. 答题 Dialog 顶部实时显示当前进度（第几题/共几题）、已答题数、正确率与上一题的对错；提交后即时反馈对错。完成全部题目后进入结果 Dialog，显示正确率、打卡状态、连续天数与奖励摘要。
+5. 答题 Dialog 顶部实时显示当前进度（第几题/共几题）、已答题数、正确率与上一题的对错；提交后即时反馈对错。完成全部题目后进入结果 Dialog，显示正确率、打卡状态、连续天数与奖励摘要（奖励金额已按实际词数缩放）。
 6. 同一本词书当日已出现过的单词不会在之后的会话中出现；若该词书当日已无新词，会提示换一本或次日再来。
 7. 当日已打卡时，主菜单的「开始学习」按钮变为「今日已完成（连续 X 天）」，点击后仅显示提示，不再进入学习。
 
@@ -199,6 +203,9 @@ A：编辑 `plugins/VocabularyTrainer/language/` 下对应的语言文件（Mini
 
 **Q：为什么会提示「发现新版本」或建议切换语言？**
 A：启动时插件会异步检查 GitHub Releases（失败时回退 Modrinth）并提醒有 `vocab.admin` 权限的管理员；同时可按服务器 IP 所在地区建议语言。两者均只提醒、不自动更改，可在 `config.yml` 中通过 `check-update` 与 `auto-detect-language` 关闭。
+
+**Q：奖励为什么会随词数变化？可以关闭吗？**
+A：`rewards.yml` 中 `completion.count-scaling` 默认开启，完成奖励的 `MONEY`/`EXP` 按「实际词数 ÷ `completion.base-count`」缩放（再叠加正确率系数）；可在 `rewards.yml` 中设为 `false` 关闭，或调整 `base-count` 控制基准。`COMMAND` 奖励可用 `%count%` 取实际词数。
 
 **Q：能否直接打包 VaultAPI 省去服务器安装？**
 A：不能。VaultAPI 为 `provided`，打包会导致类加载冲突。
@@ -265,11 +272,11 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 
 - **Dialog-driven screens**: the main menu, word book list, quiz, results, and stats are all native Dialogs — no Inventory GUI.
 - **Four-choice quiz**: each question shows four Chinese meanings as four separate buttons; click one to answer. The Dialog shows live progress (current/total), answered count, accuracy, and whether the previous answer was correct. Distractors are drawn at random from candidates with the same part of speech and similar meaning length, avoiding the "longest/shortest is correct" visual leak.
-- **Check-in & streak**: completing a session counts as a check-in; day rollover is resolved dynamically when opening the menu, starting a session, or finishing a session — no midnight scheduler. Missed days can break the streak, with configurable grace days.
-- **Rewards**: four types — `MONEY` (Vault), `COMMAND`, `EXP`, `PERMISSION`. Completion rewards may scale with accuracy and are granted only on the first completion of the day; milestone rewards trigger when the streak reaches exactly 3 / 7 / 14 / 30. Rewards can be configured separately per word book.
+- **Check-in & streak**: completing a session counts as a check-in; before starting, players freely choose the session's word count (5–200 in steps of 5; defaults to `books.questions-per-session`, rounded to the grid) and the choice is persisted per player; day rollover is resolved dynamically when opening the menu, starting a session, or finishing a session — no midnight scheduler. Missed days can break the streak, with configurable grace days.
+- **Rewards**: four types — `MONEY` (Vault), `COMMAND`, `EXP`, `PERMISSION`. Completion rewards may scale with accuracy and with the session's actual word count (configurable base count; `COMMAND` supports the `%count%` placeholder for the actual word count), and are granted only on the first completion of the day; milestone rewards trigger when the streak reaches exactly 3 / 7 / 14 / 30. Rewards can be configured separately per word book.
 - **Word book loading**: streaming JSONL line parsing, compatible with both the `full` and `simple` schemas of KyleBing/english-vocabulary; loading runs on an async thread.
 - **No same-day repeats**: within a word book, words a player has already seen today will not appear again in later sessions; the pool resets daily and old records are periodically purged.
-- **Persistence**: HikariCP connection pool with SQLite (default) / MySQL / MariaDB (optional — both use the bundled MariaDB Connector/J driver); the `vt_player` table stores check-ins, streaks, and answer statistics, and `vt_seen_word` records words seen today. Only mainstream SQLite native libraries are shaded (Linux x86_64/aarch64, Linux-Musl x86_64, Windows x86_64, Mac aarch64) to keep the JAR small; re-enable other architectures in the `pom.xml` shade filter if needed.
+- **Persistence**: HikariCP connection pool with SQLite (default) / MySQL / MariaDB (optional — both use the bundled MariaDB Connector/J driver); the `vt_player` table stores check-ins, streaks, answer statistics, and each player's chosen word count (`word_count` column, added automatically to existing databases on startup), and `vt_seen_word` records words seen today. Only mainstream SQLite native libraries are shaded (Linux x86_64/aarch64, Linux-Musl x86_64, Windows x86_64, Mac aarch64) to keep the JAR small; re-enable other architectures in the `pom.xml` shade filter if needed.
 - **Multi-language**: all screen, command, and prompt text lives in `language/zh_CN.yml` (default Chinese) and `language/en_US.yml`; switch via `config.yml` `language` or `/vocab admin language`, with an optional region-based suggestion to admins based on the server IP.
 - **Update checker**: asynchronously checks GitHub Releases on startup, falling back to Modrinth if GitHub is unreachable; notifies the console and online admins when a newer version is found; toggle with `check-update`.
 - **Hot-reload friendly**: releases tasks, listeners, database connections, sessions, and bStats metrics on disable so PlugMan and similar tools can reload it cleanly.
@@ -316,7 +323,7 @@ Every screen is built with Paper's native Dialog API — no inventory GUI, resou
 | `books.directory` | `vocabulary-books` | Word book directory; relative paths resolve against the server root, absolute paths are used as-is |
 | `books.files` | `[jsonl]` | File extension suffixes to load |
 | `books.default` | `四级` | Default book id when no book is specified |
-| `books.questions-per-session` | `10` | Questions per session; values below 1 are treated as 1 |
+| `books.questions-per-session` | `10` | Default used until a player picks a word count; selectable counts are 5–200 in steps of 5, and this value is rounded into that range |
 | `checkin.break-on-missed-day` | `true` | Whether a missed day breaks the streak |
 | `checkin.grace-days` | `0` | Grace days before a missed day breaks the streak; `0` is strict |
 | `database.type` | `sqlite` | One of `sqlite` / `mysql` / `mariadb` |
@@ -342,6 +349,8 @@ Generated on first start without overwriting existing files, so you may edit the
 | --- | --- | --- |
 | `enabled` | `true` | Whether rewards are enabled |
 | `completion.accuracy-multiplier` | `true` | Scale `MONEY`/`EXP` rewards by accuracy (0–1) |
+| `completion.count-scaling` | `true` | Scale `MONEY`/`EXP` completion rewards by the actual word count ratio (actual ÷ `base-count`); milestone rewards are not count-scaled |
+| `completion.base-count` | `10` | Base word count: amounts in `completion.rewards` apply at this count; actual = amount × actual words ÷ base |
 | `completion.rewards` | see file | Completion reward list |
 | `daily-first-only` | `true` | Grant completion rewards only on the first completion of the day; repeat sessions give nothing |
 | `streak-milestones` | `3/7/14/30` | Milestone rewards granted when the streak reaches exactly that value |
@@ -352,13 +361,15 @@ Reward entry format:
 
 ```yaml
 - type: MONEY        # MONEY | COMMAND | EXP | PERMISSION
-  amount: 100        # used by MONEY / EXP
-  command: 'give %player% diamond 1'   # used by COMMAND; supports %player% / %uuid%
+  amount: 100        # used by MONEY / EXP (defined for the base word count)
+  command: 'give %player% diamond 1'   # used by COMMAND; supports %player% / %uuid% / %count%
   permission: vocab.reward.daily       # used by PERMISSION
 ```
 
 > `COMMAND` rewards are run by the console; for item rewards use a `give` command. The `ITEM` type is **not** supported.
+> `%count%` is replaced with the actual number of words completed (e.g. 150 when 200 were requested but only 150 remained in the book).
 > `PERMISSION` rewards are granted through a temporary permission attachment and are lost on server restart or plugin unload.
+> Scaling stacks: completion value = configured amount × accuracy (if enabled) × actual words ÷ `base-count` (if enabled); milestone rewards still scale only with accuracy.
 
 Per-book rewards (the key is the book id, i.e. the JSONL file name without its extension, e.g. `四级.jsonl` → `四级`):
 
@@ -389,7 +400,7 @@ Books not listed under `books` use the global rewards. A non-empty book-level `c
 | Command | Permission | Description |
 | --- | --- | --- |
 | `/vocab` (aliases `/vt`, `/vocabulary`) | `vocab.use` (default allow) | Open the main menu Dialog |
-| `/vocab learn [book]` | `vocab.use` | Start learning directly; without `book`, use the selected book or `books.default` |
+| `/vocab learn [book] [words]` | `vocab.use` | Start learning; without `book` uses the selected book or `books.default`; without `words` opens the word count selector, with `words` starts directly at that count (5–200, step 5) |
 | `/vocab status` | `vocab.status` (default allow) | Open the stats Dialog |
 | `/vocab admin book list` | `vocab.admin` (default OP) | List loaded books and entry counts in chat |
 | `/vocab admin reload` | `vocab.admin` | Reload config, language files, reward config, and word books |
@@ -401,9 +412,9 @@ Commands support Tab completion (subcommands, book ids, language codes). Running
 
 1. Run `/vocab` to open the main menu, showing today's check-in status, current streak, and current book.
 2. (Optional) Click "Select Book" to switch books; click "View Stats" for cumulative data.
-3. Click "Start Learning" (or run `/vocab learn [book]`) to begin the quiz.
+3. Click "Start Learning" (or run `/vocab learn [book]`): a word count selector opens with a drop-down from 5 to 200 in steps of 5; confirm to begin with that count. `/vocab learn [book] [words]` starts directly with the given count.
 4. Each question shows the English word, phonetics (if available), and an example sentence (if available), with four Chinese meanings as four separate buttons; click one to answer.
-5. The top of the quiz Dialog shows live progress (current/total), answered count, accuracy, and the result of the previous question; feedback is shown immediately. After the final question, the results Dialog shows accuracy, check-in status, streak, and a reward summary.
+5. The top of the quiz Dialog shows live progress (current/total), answered count, accuracy, and whether the previous answer was correct; feedback is shown immediately. After the final question, the results Dialog shows accuracy, check-in status, streak, and a reward summary (amounts already reflect word-count scaling).
 6. Words already seen today in the same book will not appear again in later sessions; when no new words remain, you are prompted to choose another book or come back tomorrow.
 7. Once checked in for the day, the main menu button becomes "Already completed today (streak X)"; clicking it only shows a notice and does not start a session.
 
@@ -426,6 +437,9 @@ A: Edit the language files in `plugins/VocabularyTrainer/language/` (MiniMessage
 
 **Q: Why do I see a "new version available" notice or a language suggestion?**
 A: On startup the plugin asynchronously checks GitHub Releases (falling back to Modrinth) and notifies admins with `vocab.admin`, and may suggest a language based on the server IP region. Both are advisory only and can be disabled with `check-update` and `auto-detect-language` in `config.yml`.
+
+**Q: Why do rewards change with the word count? Can I disable that?**
+A: `completion.count-scaling` is enabled by default in `rewards.yml`: `MONEY`/`EXP` completion rewards scale by "actual words ÷ `completion.base-count`" (stacked with the accuracy multiplier). Set it to `false` to disable, or tune `base-count`. `COMMAND` rewards can use `%count%` for the actual word count.
 
 **Q: Can I shade VaultAPI to avoid installing it on the server?**
 A: No. VaultAPI is `provided`; shading it causes classloader conflicts.

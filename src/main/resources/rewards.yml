@@ -13,10 +13,19 @@ completion:
   # accuracy-multiplier：按正确率比例缩放 MONEY/EXP（1.0 为全额）。
   # accuracy-multiplier: multiply MONEY/EXP by accuracy ratio (1.0 = full).
   accuracy-multiplier: true
+  # 按本次实际打卡词数比例缩放 MONEY/EXP 完成奖励（实际词数 / base-count）。
+  # Scale MONEY/EXP completion rewards by the actual word count (actual / base-count).
+  count-scaling: true
+  # 词数基准：上述金额按该词数设定；实际发放 = 金额 × 实际词数 / base-count。
+  # Base word count: the amounts above apply at this many words;
+  # actual = amount × words / base-count.
+  base-count: 10
   rewards:
     - type: MONEY
       amount: 100
     - type: COMMAND
+      # COMMAND 支持占位符 %player%、%uuid%、%count%（本次实际打卡词数）。
+      # COMMAND supports %player%, %uuid%, %count% (actual words in this session).
       command: 'tell %player% 你完成了今日词汇学习！'
     - type: EXP
       amount: 20

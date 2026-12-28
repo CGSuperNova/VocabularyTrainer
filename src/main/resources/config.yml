@@ -26,8 +26,10 @@ books:
   # /vocab learn 未指定词书时使用的默认词书 id。
   # Default book id used by /vocab learn without a book argument.
   default: 四级
-  # 每会话的题数（小于 1 时按 1 处理）。
-  # Number of questions per study session (values below 1 are treated as 1).
+  # 默认打卡词数：玩家开始学习时可在 5–200 之间以 5 为步长自由选择；
+  # 未选择过时使用此值（会按 5 的步长取整到 5–200 范围内）。
+  # Default words per check-in: players can choose 5–200 in steps of 5 when
+  # starting; this value is used until they choose one (rounded to the 5–200 grid).
   questions-per-session: 10
 
 # 打卡 / 连续天数规则 / Check-in / streak rules

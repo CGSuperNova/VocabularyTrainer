@@ -16,7 +16,7 @@ common:
 command:
   player-only: '<red>该命令只能由玩家执行。</red>'
   no-permission: '<red>你没有权限执行该操作。</red>'
-  usage: '<gray>用法：/vocab, /vocab learn [book], /vocab status, /vocab admin ...</gray>'
+  usage: '<gray>用法：/vocab, /vocab learn [book] [词数], /vocab status, /vocab admin ...</gray>'
   admin-usage: '<gray>用法：/vocab admin book list | /vocab admin reload | /vocab admin language <zh_CN|en_US></gray>'
   admin-unknown: '<gray>未知的子命令。</gray>'
   no-books: '<red>词库为空，请先把 JSONL 词书放入词库目录。</red>'
@@ -24,6 +24,7 @@ command:
   book-list-header: '<aqua>可用词书：</aqua>'
   book-list-entry: '<white>- {book} <gray>({count} 词条)</gray></white>'
   study-start: '<green>开始学习《{book}》，共 {count} 题。</green>'
+  invalid-count: '<red>词数必须是 {min}–{max} 之间且为 {step} 的倍数。</red>'
   reload-success: '<green>[词汇训练] 配置已重载。</green>'
   book-selected: '<green>[词汇训练] 已选择词书：<yellow>{book}</yellow></green>'
   language-usage: '<gray>用法：/vocab admin language <zh_CN|en_US></gray>'
@@ -39,6 +40,7 @@ menu:
   not-checked-in: '<yellow>今日尚未打卡 - 完成一次学习即可打卡</yellow>'
   current-streak: '<gray>当前连续：<gold>{streak}</gold> 天</gray>'
   current-book: '<gray>当前词书：<white>{book}</white></gray>'
+  word-count: '<gray>打卡词数：<white>{count}</white> 词（开始学习时可调整）</gray>'
   learn-button: '<green>开始学习</green>'
   learn-done-button: '<gray>今日已完成（连续 {streak} 天）</gray>'
   learn-tooltip: '完成一组题目并获得奖励'
@@ -47,6 +49,19 @@ menu:
   select-book-tooltip: '切换要学习的词书'
   stats-button: '<light_purple>查看统计</light_purple>'
   stats-tooltip: '查看打卡与正确率'
+
+# 打卡词数选择 / Word count selection
+word-count:
+  title: '<dark_aqua>词汇训练 - 选择打卡词数</dark_aqua>'
+  heading: '<bold><dark_aqua>选择今日打卡词数</dark_aqua></bold>'
+  book: '<gray>当前词书：<white>{book}</white></gray>'
+  description: '<gray>可选范围：<white>{min}–{max}</white> 词，步长 {step} 词。</gray>'
+  current: '<gray>当前选择：<yellow>{count}</yellow> 词</gray>'
+  label: '<aqua>打卡词数</aqua>'
+  option: '{count} 词'
+  reward-note: '<gray>奖励会按实际打卡词数调整（基准 {base} 词）。</gray>'
+  confirm: '<green>开始学习</green>'
+  confirm-tooltip: '按所选词数开始本次学习'
 
 # 答题界面 / Study dialog
 study:

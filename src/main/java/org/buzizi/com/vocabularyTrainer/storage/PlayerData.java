@@ -15,6 +15,7 @@ public final class PlayerData {
     private int totalSessions;
     private int correctAnswers;
     private int totalAnswers;
+    private int wordCount;
 
     public PlayerData(UUID uuid) {
         this.uuid = uuid;
@@ -32,6 +33,8 @@ public final class PlayerData {
     public int totalSessions() { return totalSessions; }
     public int correctAnswers() { return correctAnswers; }
     public int totalAnswers() { return totalAnswers; }
+    /** Last chosen daily word count; 0 means "not chosen yet, use the config default". */
+    public int wordCount() { return wordCount; }
 
     public void name(String v) { this.name = v == null ? "" : v; }
     public void bookId(String v) { this.bookId = v == null ? "" : v; }
@@ -41,4 +44,5 @@ public final class PlayerData {
     public void totalSessions(int v) { this.totalSessions = Math.max(0, v); }
     public void correctAnswers(int v) { this.correctAnswers = Math.max(0, v); }
     public void totalAnswers(int v) { this.totalAnswers = Math.max(0, v); }
+    public void wordCount(int v) { this.wordCount = Math.max(0, v); }
 }

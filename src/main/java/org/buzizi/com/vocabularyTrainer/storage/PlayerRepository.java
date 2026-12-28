@@ -32,6 +32,7 @@ public final class PlayerRepository {
                 d.totalSessions(rs.getInt("total_sessions"));
                 d.correctAnswers(rs.getInt("correct_answers"));
                 d.totalAnswers(rs.getInt("total_answers"));
+                d.wordCount(rs.getInt("word_count"));
                 return d;
             }
         }
@@ -39,12 +40,12 @@ public final class PlayerRepository {
 
     public void save(PlayerData d) throws SQLException {
         String sql = "INSERT INTO " + db.table() + " (uuid, name, book_id, last_checkin_date, streak, "
-                + "total_checkins, total_sessions, correct_answers, total_answers) "
-                + "VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(uuid) DO UPDATE SET "
+                + "total_checkins, total_sessions, correct_answers, total_answers, word_count) "
+                + "VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(uuid) DO UPDATE SET "
                 + "name=excluded.name, book_id=excluded.book_id, last_checkin_date=excluded.last_checkin_date, "
                 + "streak=excluded.streak, total_checkins=excluded.total_checkins, "
                 + "total_sessions=excluded.total_sessions, correct_answers=excluded.correct_answers, "
-                + "total_answers=excluded.total_answers";
+                + "total_answers=excluded.total_answers, word_count=excluded.word_count";
         try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setString(1, d.uuid().toString());
             ps.setString(2, d.name());
@@ -55,6 +56,7 @@ public final class PlayerRepository {
             ps.setInt(7, d.totalSessions());
             ps.setInt(8, d.correctAnswers());
             ps.setInt(9, d.totalAnswers());
+            ps.setInt(10, d.wordCount());
             ps.executeUpdate();
         }
     }

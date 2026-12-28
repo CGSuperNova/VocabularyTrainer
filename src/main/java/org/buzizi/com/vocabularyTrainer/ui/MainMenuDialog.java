@@ -25,6 +25,7 @@ public final class MainMenuDialog {
         CheckInService checkIn = plugin.checkIn();
         boolean done = checkIn.completedToday(uuid);
         int streak = checkIn.currentStreak(uuid);
+        int wordCount = checkIn.preferredWordCount(uuid);
         String book = plugin.selectedBook(uuid);
 
         List<DialogBody> body = new ArrayList<>();
@@ -40,6 +41,8 @@ public final class MainMenuDialog {
         }
         body.add(DialogFactory.line(lang.raw("menu.current-book",
                 LanguageManager.map("book", book))));
+        body.add(DialogFactory.line(lang.raw("menu.word-count",
+                LanguageManager.map("count", String.valueOf(wordCount)))));
         body.add(DialogFactory.line(" "));
 
         String learnLabel = done
@@ -74,6 +77,6 @@ public final class MainMenuDialog {
                     DialogFactory.closeButton(plugin.lang().raw("common.close"))));
             return;
         }
-        plugin.ui().startStudy(player, plugin.selectedBook(player.getUniqueId()));
+        plugin.ui().promptStudy(player, plugin.selectedBook(player.getUniqueId()));
     }
 }
